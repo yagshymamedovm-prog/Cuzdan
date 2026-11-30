@@ -1,6 +1,6 @@
-/* cio PWA Service Worker v96 (Anında Önbellek Açılışı + Çevrimdışı & Düşük İnternet Korumalı) */
-const APP_CACHE = 'cio-app-v96';
-const CDN_CACHE = 'cio-cdn-v96';
+/* cio PWA Service Worker v2.3 (Anında Önbellek Açılışı + Çevrimdışı & Düşük İnternet Korumalı) */
+const APP_CACHE = 'cio-app-v2.3';
+const CDN_CACHE = 'cio-cdn-v2.3';
 const PRECACHE_URLS = [
   './',
   './index.html',
