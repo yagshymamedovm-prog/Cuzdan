@@ -1,6 +1,6 @@
-/* cio PWA Service Worker v2.4 (Anında Önbellek Açılışı + Çevrimdışı & Düşük İnternet Korumalı) */
-const APP_CACHE = 'cio-app-v2.4';
-const CDN_CACHE = 'cio-cdn-v2.4';
+/* cio PWA Service Worker v2.6 (Anında Önbellek Açılışı + Çevrimdışı & Düşük İnternet Korumalı) */
+const APP_CACHE = 'cio-app-v2.6';
+const CDN_CACHE = 'cio-cdn-v2.6';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -171,14 +171,45 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : 'Ortak Alanda yeni bir hareket var.' };
+  }
+  const title = data.title || 'cio • Ortak Alan';
+  const body = data.body || 'Yeni bir ortak alan hareketi var.';
+  const tab = data.tab || 'shared';
+  const subview = data.subview || 'activity';
+  const url = data.url || (subview === 'activity' ? './#shared:activity' : './#shared');
+  const opts = {
+    body,
+    icon: './icon-192.png?v=2.6',
+    badge: './icon-192.png?v=2.6',
+    tag: data.tag || ('cio-push-' + Date.now()),
+    renotify: true,
+    vibrate: [120, 60, 120],
+    data: { url, tab, subview }
+  };
+  event.waitUntil(self.registration.showNotification(title, opts));
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const notifData = (event.notification && event.notification.data) || {};
+  const targetTab = notifData.tab || 'shared';
+  const targetSubview = notifData.subview || 'activity';
+  const targetUrl = notifData.url || (targetSubview === 'activity' ? './#shared:activity' : './#shared');
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsArr) => {
       for (const client of clientsArr) {
-        if ('focus' in client) return client.focus();
+        if ('focus' in client) {
+          try { client.postMessage({ type: 'OPEN_TAB', tab: targetTab, subview: targetSubview }); } catch (e) {}
+          return client.focus();
+        }
       }
-      if (self.clients.openWindow) return self.clients.openWindow('./');
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
     })
   );
 });
