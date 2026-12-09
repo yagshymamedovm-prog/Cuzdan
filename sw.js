@@ -1,6 +1,6 @@
-/* cio PWA Service Worker v2.7 (Anında Önbellek Açılışı + Çevrimdışı & Düşük İnternet Korumalı) */
-const APP_CACHE = 'cio-app-v2.7';
-const CDN_CACHE = 'cio-cdn-v2.7';
+/* cio PWA Service Worker v3.3 (Anında Önbellek Açılışı + Çevrimdışı & Düşük İnternet Korumalı) */
+const APP_CACHE = 'cio-app-v3.3';
+const CDN_CACHE = 'cio-cdn-v3.3';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -185,8 +185,8 @@ self.addEventListener('push', (event) => {
   const url = data.url || (subview === 'activity' ? './#shared:activity' : './#shared');
   const opts = {
     body,
-    icon: './icon-192.png?v=2.7',
-    badge: './icon-192.png?v=2.7',
+    icon: './icon-192.png?v=3.3',
+    badge: './icon-192.png?v=3.3',
     tag: data.tag || ('cio-push-' + Date.now()),
     renotify: true,
     vibrate: [120, 60, 120],
