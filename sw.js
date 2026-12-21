@@ -1,9 +1,12 @@
-/* cio PWA Service Worker v3.5 (Anında Önbellek Açılışı + Çevrimdışı & Düşük İnternet Korumalı) */
-const APP_CACHE = 'cio-app-v3.5';
-const CDN_CACHE = 'cio-cdn-v3.5';
+/* cio PWA Service Worker v4.2 (Statik Tailwind + Ayrı Bundle + Cache-First Font/İkon + Çevrimdışı Korumalı) */
+const APP_CACHE = 'cio-app-v4.2';
+const CDN_CACHE = 'cio-cdn-v4.2';
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './tailwind.min.css?v=4.2',
+  './styles.css?v=4.2',
+  './app.js?v=4.2',
   './manifest.json',
   './favicon.ico',
   './apple-touch-icon.png',
@@ -12,8 +15,11 @@ const PRECACHE_URLS = [
   './icon-maskable-192.png',
   './icon-maskable-512.png'
 ];
+const CDN_PRECACHE_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'
+];
 const CDN_HOSTS = new Set([
-  'cdn.tailwindcss.com',
   'fonts.googleapis.com',
   'fonts.gstatic.com',
   'cdnjs.cloudflare.com',
@@ -30,15 +36,29 @@ function cleanResponse(res) {
 
 function precacheOne(cache, url) {
   return fetch(url, { cache: 'reload', credentials: 'same-origin', redirect: 'follow' })
-    .then((res) => (res && res.ok) ? cleanResponse(res).then((clean) => cache.put(url, clean)) : null)
+    .then((res) => (res && res.ok) ? cleanResponse(res).then((clean) => {
+      const cleanKey = new URL(url, self.location.href);
+      const baseKey = cleanKey.origin + cleanKey.pathname;
+      return Promise.all([
+        cache.put(url, clean.clone()),
+        baseKey !== cleanKey.href ? cache.put(baseKey, clean.clone()) : Promise.resolve()
+      ]);
+    }) : null)
+    .catch(() => null);
+}
+
+function precacheCdnOne(cache, url) {
+  return fetch(url, { mode: 'cors', credentials: 'omit', redirect: 'follow' })
+    .then((res) => (res && (res.ok || res.type === 'opaque')) ? cache.put(url, res.clone()) : null)
     .catch(() => null);
 }
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(APP_CACHE)
-      .then((cache) => Promise.allSettled(PRECACHE_URLS.map((u) => precacheOne(cache, u))))
-      .then(() => self.skipWaiting())
+    Promise.all([
+      caches.open(APP_CACHE).then((cache) => Promise.allSettled(PRECACHE_URLS.map((u) => precacheOne(cache, u)))),
+      caches.open(CDN_CACHE).then((cache) => Promise.allSettled(CDN_PRECACHE_URLS.map((u) => precacheCdnOne(cache, u))))
+    ]).then(() => self.skipWaiting())
   );
 });
 
@@ -107,7 +127,7 @@ self.addEventListener('fetch', (event) => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (isLiveApiRequest(url)) return;
 
-  // 1) Sayfa acilisi / HTML: Aninda Onbellek (Stale-While-Revalidate) -> 0ms bekleme + arka planda guncelleme
+  // 1) HTML / Sayfa açılışı: Anında Önbellek (Stale-While-Revalidate)
   if (
     req.mode === 'navigate' ||
     (url.origin === self.location.origin && (url.pathname.endsWith('/') || /\.html?$/i.test(url.pathname)))
@@ -121,7 +141,7 @@ self.addEventListener('fetch', (event) => {
           event.waitUntil(netPromise);
           return cached;
         }
-        return netPromise.then((res) => res || new Response('Cevrimdisi — Lutfen internet baglantinizi kontrol edin.', {
+        return netPromise.then((res) => res || new Response('Çevrimdışı — Lütfen internet bağlantınızı kontrol edin.', {
           status: 503,
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         }));
@@ -130,34 +150,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2) CDN kutuphaneleri & yazi tipleri: Stale-While-Revalidate
+  // 2) CDN (FontAwesome, Google Fonts, Chart.js, Supabase): Cache-First (uçak modunda ve yavaş ağda anında 0ms)
   if (CDN_HOSTS.has(url.hostname)) {
     event.respondWith(
       caches.open(CDN_CACHE).then((cache) =>
         cache.match(req).then((cached) => {
-          const networkPromise = fetch(req).then((res) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
             if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()).catch(() => {});
             return res;
           }).catch(() => cached);
-          if (cached) {
-            event.waitUntil(networkPromise);
-            return cached;
-          }
-          return networkPromise;
         })
       )
     );
     return;
   }
 
-  // 3) Ayni kaynak statik dosyalar (ikonlar, manifest): Stale-While-Revalidate (tekil anahtar)
+  // 3) Aynı kaynak statik dosyalar (CSS, JS, i18n JSON, ikonlar, manifest): Cache-First + sessiz arka plan güncelleme
   if (url.origin === self.location.origin) {
     const cleanKey = url.origin + url.pathname;
     event.respondWith(
       caches.open(APP_CACHE).then((cache) =>
-        cache.match(cleanKey, { ignoreSearch: true }).then((cached) => {
+        cache.match(req).then((m) => m || cache.match(cleanKey, { ignoreSearch: true })).then((cached) => {
           const networkPromise = fetch(req).then((res) => {
-            if (res && res.ok) cache.put(cleanKey, res.clone()).catch(() => {});
+            if (res && res.ok) {
+              cache.put(req, res.clone()).catch(() => {});
+              cache.put(cleanKey, res.clone()).catch(() => {});
+            }
             return res;
           }).catch(() => cached);
           if (cached) {
@@ -185,8 +204,8 @@ self.addEventListener('push', (event) => {
   const url = data.url || (subview === 'activity' ? './#shared:activity' : './#shared');
   const opts = {
     body,
-    icon: './icon-192.png?v=3.5',
-    badge: './icon-192.png?v=3.5',
+    icon: './icon-192.png?v=3.6',
+    badge: './icon-192.png?v=3.6',
     tag: data.tag || ('cio-push-' + Date.now()),
     renotify: true,
     vibrate: [120, 60, 120],
