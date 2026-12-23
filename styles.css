@@ -68,3 +68,57 @@ html.android-device,html.non-ios-touch{-webkit-text-size-adjust:100%!important;t
 #app-shell.night-mode .act-row-btn:active{background-color:rgba(255,255,255,.04)}
 #app-shell .act-detail-drawer{background:rgba(248,250,252,.85);border-top:1px solid rgba(226,232,240,.75)}
 #app-shell.night-mode .act-detail-drawer{background:var(--nm-surface,#171a26)!important;border-color:var(--nm-line,rgba(255,255,255,.08))!important}
+
+/* v5.0 Sleek Update Pill + Analytics Segmented Bars & Detail Sheet */
+#app-shell #sw-update-banner{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 56px)!important;left:50%!important;transform:translateX(-50%)!important;z-index:68!important;width:max-content!important;max-width:calc(100% - 24px)!important;padding:6px 7px 6px 12px!important;border-radius:9999px!important;gap:8px!important;white-space:nowrap!important;flex-wrap:nowrap!important;background:rgba(15,23,42,.93)!important;color:#f8fafc!important;border:1px solid rgba(56,189,248,.34)!important;box-shadow:0 16px 34px -10px rgba(9,13,22,.56),0 2px 6px rgba(0,0,0,.18)!important;-webkit-backdrop-filter:blur(16px) saturate(160%)!important;backdrop-filter:blur(16px) saturate(160%)!important}
+#app-shell.night-mode #sw-update-banner{background:var(--nm-toast-bg,rgba(22,25,38,.96))!important;border-color:var(--nm-line-strong,rgba(255,255,255,.18))!important}
+#app-shell #sw-update-banner .sw-upd-dot{width:7px;height:7px;border-radius:9999px;background:#34d399;box-shadow:0 0 0 3px rgba(52,211,153,.22);flex-shrink:0}
+#app-shell #sw-update-banner .sw-upd-text{font-size:11px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:inherit}
+#app-shell #sw-update-banner .sw-upd-btn{padding:4px 11px;border-radius:9999px;background:linear-gradient(135deg,#10b981,#14b8a6);color:#04221a;font-size:10.5px;font-weight:800;border:0;white-space:nowrap;flex-shrink:0;transition:transform .12s ease}
+#app-shell #sw-update-banner .sw-upd-btn:active{transform:scale(.95)}
+#app-shell #sw-update-banner .sw-upd-close{width:22px;height:22px;border-radius:9999px;background:rgba(255,255,255,.08);border:0;color:#cbd5e1;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+@media (min-width:640px){#app-shell #sw-update-banner{top:60px!important}}
+#app-shell .stats-seg-bar{display:flex;width:100%;height:10px;border-radius:9999px;overflow:hidden;gap:2px;background:rgba(148,163,184,.16);padding:1px}
+#app-shell.night-mode .stats-seg-bar{background:rgba(255,255,255,.08)}
+#app-shell .stats-seg-part{height:100%;border-radius:9999px;min-width:5px;transition:width .28s ease}
+#app-shell.night-mode #stats-detail-backdrop>div{background:linear-gradient(180deg,var(--nm-card) 0%,var(--nm-card-2) 100%)!important;color:var(--nm-ink)!important;border-color:var(--nm-line-strong)!important}
+#app-shell .w-16{width:4rem}
+#app-shell.night-mode #stats-detail-backdrop .bg-white\/80{background-color:var(--nm-surface,#171a26)!important}
+
+/* v5.3 Smart Quick Entry & Voice Input Styles */
+#app-shell .dock-add-btn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#app-shell .dock-add-btn.dock-holding{transform:scale(.90)!important;box-shadow:0 0 0 6px rgba(16,185,129,.28),0 10px 24px -6px rgba(16,185,129,.5)!important}
+#app-shell .qse-mic-listening{background:#e11d48!important;color:#ffffff!important;box-shadow:0 0 0 0 rgba(225,29,72,.5);animation:qseMicPulse 1.3s infinite}
+@keyframes qseMicPulse{0%{box-shadow:0 0 0 0 rgba(225,29,72,.45)}70%{box-shadow:0 0 0 10px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}
+#app-shell .qse-rec-dot{width:7px;height:7px;border-radius:9999px;background:#e11d48;animation:qseDotBlink 1s infinite}
+@keyframes qseDotBlink{0%,100%{opacity:1}50%{opacity:.25}}
+#app-shell .qse-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:10px;font-size:10.5px;font-weight:700;border:1px solid rgba(15,23,42,.08);background:#ffffff;color:#0f172a;transition:transform .12s ease,border-color .15s ease}
+#app-shell .qse-chip:active{transform:scale(.95)}
+#app-shell .qse-chip-editable{cursor:pointer}
+#app-shell .qse-chip-editable:hover{border-color:rgba(16,185,129,.55)}
+#app-shell .qse-card{background:#f8fafc;border:1px solid rgba(226,232,240,.9);border-radius:20px;padding:12px}
+#app-shell .qse-example-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:14px;background:#f8fafc;border:1px solid rgba(226,232,240,.9);font-size:11px;font-weight:700;color:#334155;text-align:left;transition:transform .12s ease,border-color .15s ease}
+#app-shell .qse-example-pill:active{transform:scale(.97)}
+#app-shell.night-mode #smart-quick-backdrop>div{background:linear-gradient(180deg,var(--nm-card) 0%,var(--nm-card-2) 100%)!important;color:var(--nm-ink)!important;border-color:var(--nm-line-strong)!important}
+#app-shell.night-mode .qse-card,#app-shell.night-mode .qse-example-pill,#app-shell.night-mode .qse-input-box,#app-shell.night-mode .qse-inline-wrap{background:var(--nm-surface,#171a26)!important;border-color:var(--nm-line-strong,rgba(255,255,255,.12))!important;color:var(--nm-ink,#f8fafc)!important}
+#app-shell.night-mode .qse-chip{background:var(--nm-card,#12141e)!important;border-color:var(--nm-line-strong,rgba(255,255,255,.14))!important;color:var(--nm-ink,#f8fafc)!important}
+#app-shell .z-\[48\]{z-index:48}#app-shell .min-h-\[90px\]{min-height:90px}#app-shell .resize-none{resize:none}
+#app-shell .text-orange-500{color:#f97316}#app-shell .placeholder\:text-slate-400::placeholder{color:#94a3b8}
+
+/* v5.6 Clean QSE Input Surface + Square Quick Button beside Submit */
+#app-shell #qse-main-input,#app-shell.night-mode #qse-main-input{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:2px 2px 2px 2px!important;margin:0!important;line-height:1.5!important;min-height:46px}
+#app-shell .qse-input-box{transition:border-color .16s ease,box-shadow .16s ease}
+#app-shell .qse-input-box:focus-within{border-color:var(--accent,#10b981)!important;box-shadow:0 0 0 3px rgba(16,185,129,.14)}
+#app-shell.night-mode .qse-input-box:focus-within{border-color:var(--nm-accent,#34d399)!important;box-shadow:0 0 0 3px var(--nm-accent-bg,rgba(52,211,153,.15))}
+#app-shell.night-mode #tx-open-qse-btn{background:var(--nm-surface,#171a26)!important;border-color:var(--nm-line-strong,rgba(255,255,255,.14))!important;color:var(--nm-accent,#34d399)!important}
+#app-shell.night-mode #qse-clear-btn{background:rgba(255,255,255,.08)!important;color:#cbd5e1!important}
+#app-shell .text-\[13px\]{font-size:13px}
+#app-shell .items-stretch{align-items:stretch}
+
+/* v5.7 Night Mode polish for Cloud Delete/Pass Modals + QSE Camera + Personal Receipt Row */
+#app-shell.night-mode #cloud-delete-backdrop>div,#app-shell.night-mode #cloud-pass-backdrop>div{background:linear-gradient(180deg,var(--nm-card) 0%,var(--nm-card-2) 100%)!important;color:var(--nm-ink)!important;border-color:var(--nm-line-strong)!important}
+#app-shell.night-mode #cloud-delete-backdrop .bg-rose-50\/80{background:rgba(244,63,94,.12)!important;border-color:rgba(244,63,94,.28)!important}
+#app-shell.night-mode #cloud-delete-backdrop .text-rose-900{color:#fecdd3!important}
+#app-shell.night-mode #cloud-delete-backdrop .text-rose-700{color:#fda4af!important}
+#app-shell.night-mode #qse-cam-btn{background:rgba(255,255,255,.08)!important;color:#cbd5e1!important}
+#app-shell.night-mode #tx-personal-receipt-row{background:var(--nm-surface,#171a26)!important;border-color:var(--nm-line-strong,rgba(255,255,255,.12))!important}
