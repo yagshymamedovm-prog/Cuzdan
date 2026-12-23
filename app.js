@@ -188,7 +188,7 @@ function triggerMonthlyAllowanceTopUp() {const card = getActiveCard();if (!card)
 card.balanceUsd += card.monthlyLimitUsd;card.lastTopUpMonth = currentMonth;refreshTopUpButtonState(card);updateFxCardUI();updateUI();triggerCloudSave();showToast(`+${formatUsd(card.monthlyLimitUsd)} yeni ay bakiyesi yüklendi!`);}
 function saveFxCardSettings() {const name = document.getElementById('fx-card-name-input').value.trim();const monthlyLimitRaw = parseFloat(document.getElementById('fx-monthly-limit-input').value);const monthlyLimit = Number.isFinite(monthlyLimitRaw) && monthlyLimitRaw > 0 ? monthlyLimitRaw : 250;const dailyLimitRaw = parseFloat(document.getElementById('fx-daily-try-input').value);const dailyLimitTry = Number.isFinite(dailyLimitRaw) && dailyLimitRaw > 0 ? dailyLimitRaw : 5000;const rateRaw = parseFloat(document.getElementById('fx-rate-input').value);const rate = Number.isFinite(rateRaw) && rateRaw > 0 ? rateRaw : 34.50;const feePctRaw = parseFloat(document.getElementById('fx-fee-pct').value);const feePct = Number.isFinite(feePctRaw) && feePctRaw >= 0 ? feePctRaw : 0;const feeFixRaw = parseFloat(document.getElementById('fx-fee-fixed').value);const feeFix = Number.isFinite(feeFixRaw) && feeFixRaw >= 0 ? feeFixRaw : 0;const posFeeRaw = parseFloat(document.getElementById('fx-pos-fee-pct').value);const posFee = Number.isFinite(posFeeRaw) && posFeeRaw >= 0 ? posFeeRaw : DEFAULT_POS_FEE_PCT;if (!name) {showToast('Lütfen bir kart adı yazın');return;}
 fxState.usdRate = rate;if (fxState.isAddingNewCard || !getActiveCard()) {const newCard = {id: Date.now(),name,selectedBankName: 'Özel Ayar',monthlyLimitUsd: monthlyLimit,balanceUsd: monthlyLimit,feePercent: feePct,feeFixedUsd: feeFix,dailyLimitTry,lastTopUpMonth: getCurrentYearMonth(),posFeePercent: posFee,withdrawals: []};fxState.cards.push(newCard);fxState.activeCardId = newCard.id;showToast(`"${name}" kartı eklendi!`);} else {const card = getActiveCard();const oldLimit = card.monthlyLimitUsd;card.name = name;card.monthlyLimitUsd = monthlyLimit;if (card.balanceUsd === oldLimit) card.balanceUsd = monthlyLimit;card.dailyLimitTry = dailyLimitTry;if (card.feePercent !== feePct || card.feeFixedUsd !== feeFix) card.selectedBankName = 'Özel Ayar';card.feePercent = feePct;card.feeFixedUsd = feeFix;card.posFeePercent = posFee;showToast('Kart ayarları güncellendi!');}
-syncPaymentMethodDropdown();syncAccountDropdown();renderPrimaryAccountSelect();previewAtmCalc();updateFxCardUI();setTimeout(() => scrollToActiveFxCard(true),60);renderSettingsCardsList();updateUI();triggerCloudSave();closeFxCardSettings();}
+syncPaymentMethodDropdown();syncAccountDropdown();renderPrimaryAccountSelect();previewAtmCalc();updateFxCardUI();if (typeof renderHeroSlots === 'function') renderHeroSlots();setTimeout(() => scrollToActiveFxCard(true),60);renderSettingsCardsList();updateUI();triggerCloudSave();closeFxCardSettings();}
 function deleteFxCardById(cardId) {const target = fxState.cards.find(c => c.id === cardId);if (!target) return;fxState.cards = fxState.cards.filter(c => c.id !== cardId);if (fxState.activeCardId === cardId) fxState.activeCardId = fxState.cards[0] ? fxState.cards[0].id : null;if (primaryAccountId === 'fx-card-' + cardId) primaryAccountId = '';syncPaymentMethodDropdown();syncAccountDropdown();renderPrimaryAccountSelect();updateFxCardUI();renderSettingsCardsList();updateUI();triggerCloudSave();showToast(`"${target.name}" silindi`,'info');}
 function deleteCurrentFxCard() {deleteFxCardById(fxState.activeCardId);closeFxCardSettings();}
 function renderSettingsCardsList() {const container = document.getElementById('settings-cards-list');if (!container) return;if (!Array.isArray(fxState.cards) || fxState.cards.length === 0) {container.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-2">Henüz yurt dışı kart eklenmedi. İsteğe bağlı olarak ekleyebilirsiniz.</p>';return;}
@@ -442,10 +442,10 @@ if (typeof updateLangButtonsUI === 'function') updateLangButtonsUI();if (typeof 
 if (hasShared && data.sharedBackup.offlineSnapshot && typeof data.sharedBackup.offlineSnapshot === 'object') {const snap = data.sharedBackup.offlineSnapshot;if (Array.isArray(snap.members) && snap.members.length) sharedState.members = snap.members;if (Array.isArray(snap.records) && snap.records.length) sharedState.records = snap.records;if (Array.isArray(snap.shoppingItems) && snap.shoppingItems.length) sharedState.shoppingItems = snap.shoppingItems;if (Array.isArray(snap.polls) && snap.polls.length) sharedState.polls = snap.polls;}
 syncPaymentMethodDropdown();syncAccountDropdown();renderSettingsCardsList();renderAccounts();renderSavingsGoals();renderRecurringPlans();renderCustomCategories();populateCategoryBudgetSelect();renderCategoryBudgets();renderPersonalShoppingLists();applyHomeLayoutToDOM();applyAppFeaturesToUI();updateUI();updateFxCardUI();if (typeof renderPlannerUI === 'function') renderPlannerUI();if (typeof updateCloudSyncUI === 'function') updateCloudSyncUI();if (typeof updateSettingsSummaryBadges === 'function') updateSettingsSummaryBadges();triggerCloudSave();if (typeof getCloudAuth === 'function' && getCloudAuth()) pushPersonalVaultToCloud(true).catch(() => {});if (hasShared) {showToast('Tam yedek yüklendi • Ortak Alan bağlanıyor...');restoreSharedBackupSnapshot(data.sharedBackup);} else {showToast('Tüm veriler ve ayarlar geri yüklendi!');}});} catch (e) {showToast('Yedek dosyası okunamadı');}
 event.target.value = '';};reader.readAsText(file);}
-function applyWalletData(data) {transactions = Array.isArray(data.transactions) ? data.transactions : [];if (typeof data.monthlyBudgetLimit === 'number') monthlyBudgetLimit = data.monthlyBudgetLimit;if (data.fxState && Array.isArray(data.fxState.cards)) fxState = data.fxState;debts = Array.isArray(data.debts) ? data.debts : [];savingsGoals = Array.isArray(data.savingsGoals) ? data.savingsGoals : [];categoryBudgets = data.categoryBudgets && typeof data.categoryBudgets === 'object' ? data.categoryBudgets : {};if (Array.isArray(data.accounts)) accounts = data.accounts;if (Array.isArray(data.deletedAccounts)) deletedAccounts = data.deletedAccounts;if (data.smartQuickLexicon && typeof data.smartQuickLexicon === 'object') {smartQuickLexicon = {...smartQuickLexicon,...data.smartQuickLexicon};saveSmartQuickLexiconLocal();}recurringPlans = Array.isArray(data.recurringPlans) ? data.recurringPlans : [];primaryAccountId = typeof data.primaryAccountId === 'string' ? data.primaryAccountId : primaryAccountId;if (Array.isArray(data.syncedPersonalDebtIds)) syncedPersonalDebtIds = [...new Set([...syncedPersonalDebtIds,...data.syncedPersonalDebtIds.map(String)])].slice(-600);if (data.pdSyncInitialized === true) pdSyncInitialized = true;if (data.onboardingCompleted === true) markOnboardingCompleted();if (data.appFeatures && typeof data.appFeatures === 'object') {appFeaturesState = normalizeAppFeatures(data.appFeatures);saveAppFeaturesLocal();}
+function applyWalletData(data) {transactions = Array.isArray(data.transactions) ? data.transactions : [];if (typeof data.monthlyBudgetLimit === 'number') monthlyBudgetLimit = data.monthlyBudgetLimit;if (data.fxState && Array.isArray(data.fxState.cards)) fxState = data.fxState;debts = Array.isArray(data.debts) ? data.debts : [];savingsGoals = Array.isArray(data.savingsGoals) ? data.savingsGoals : [];categoryBudgets = data.categoryBudgets && typeof data.categoryBudgets === 'object' ? data.categoryBudgets : {};if (Array.isArray(data.accounts)) accounts = data.accounts;if (Array.isArray(data.deletedAccounts)) deletedAccounts = data.deletedAccounts;recurringPlans = Array.isArray(data.recurringPlans) ? data.recurringPlans : [];primaryAccountId = typeof data.primaryAccountId === 'string' ? data.primaryAccountId : primaryAccountId;if (Array.isArray(data.syncedPersonalDebtIds)) syncedPersonalDebtIds = [...new Set([...syncedPersonalDebtIds,...data.syncedPersonalDebtIds.map(String)])].slice(-600);if (data.pdSyncInitialized === true) pdSyncInitialized = true;if (data.onboardingCompleted === true) markOnboardingCompleted();if (data.appFeatures && typeof data.appFeatures === 'object') {appFeaturesState = normalizeAppFeatures(data.appFeatures);saveAppFeaturesLocal();}
 if (Array.isArray(data.personalShoppingList)) {personalShoppingList = normalizePersonalShoppingList(data.personalShoppingList);savePersonalShoppingLocal();renderPersonalShoppingLists();}
 if (Array.isArray(data.sharedGroupArchives) && typeof mergeSharedGroupArchivesFromCloud === 'function') {mergeSharedGroupArchivesFromCloud(data.sharedGroupArchives);}
-if (data.homeLayout && typeof data.homeLayout === 'object') {homeLayoutState = normalizeHomeLayout(data.homeLayout);saveHomeLayoutLocal();applyHomeLayoutToDOM();}
+if (data.homeLayout && typeof data.homeLayout === 'object') {homeLayoutState = normalizeHomeLayout(data.homeLayout);saveHomeLayoutLocal();applyHomeLayoutToDOM();}if (data.heroSlots && typeof data.heroSlots === 'object') {heroSlotsState = {left: String(data.heroSlots.left || 'auto'),right: String(data.heroSlots.right || 'daily_limit')};try {localStorage.setItem(HERO_SLOTS_STORAGE_KEY,JSON.stringify(heroSlotsState));} catch (e) {}if (typeof renderHeroSlots === 'function') renderHeroSlots();}
 applyAppFeaturesToUI();if (data.sharedLayout && typeof data.sharedLayout === 'object') {sharedLayoutState = normalizeSharedLayout(data.sharedLayout);saveSharedLayoutLocal();}
 if (data.plannerState && typeof data.plannerState === 'object') {applyPlannerData(data.plannerState);}
 if (data.appLang && ['tr','en','ru'].includes(data.appLang)) {appLang = data.appLang;try {localStorage.setItem(APP_LANG_KEY,appLang);} catch (e) {}}
@@ -456,11 +456,11 @@ if (btnPln) {btnPln.style.display = hasOtherTab ? 'flex' : 'none';btnPln.classLi
 const visCount = 1 + (hasIncomeTab ? 1 : 0) + (hasTransferTab ? 1 : 0) + (hasOtherTab ? 1 : 0);if (tabsBar) {if (visCount <= 1) {tabsBar.style.display = 'none';} else {tabsBar.style.display = 'grid';tabsBar.style.gridTemplateColumns = `repeat(${visCount}, minmax(0, 1fr))`;}}
 return hasOtherTab;}
 function openAddSheet(initialType = 'expense') {closeSharedSubview();editingTransactionId = null;const hasOtherTab = syncAddSheetTypeTabs();if (initialType === 'planner' && !hasOtherTab) initialType = 'expense';if (initialType === 'income' && !isFeatureEnabled('income')) initialType = 'expense';if (initialType === 'transfer' && !isFeatureEnabled('transfer')) initialType = 'expense';document.getElementById('transaction-sheet-title').textContent = initialType === 'transfer' ? 'Hesaplar Arası Transfer' : 'Yeni İşlem Ekle';document.getElementById('tx-title').value = '';document.getElementById('tx-desc-toggle').checked = false;toggleDescField(false);document.getElementById('tx-amount').value = '';const calcBadge = document.getElementById('tx-calc-result-badge');if (calcBadge) calcBadge.classList.add('hidden');toggleTxCurrencyDrawer(false);document.getElementById('tx-date').value = getTodayOffset(0);document.getElementById('tx-recurring').checked = false;document.getElementById('tx-is-shared-debt').checked = false;togglePersonalExtraRow(false);const spCheck = document.getElementById('tx-is-split-pay');if (spCheck) {spCheck.checked = false;toggleSplitPayFields();}
-document.getElementById('tx-share-to-group').checked = false;const privOnlyOpen = document.getElementById('tx-share-private-only');if (privOnlyOpen) privOnlyOpen.checked = false;clearTxReceipt();const rbReset = document.getElementById('tx-receipt-box');if (rbReset) rbReset.classList.add('hidden');const sgPanelReset = document.getElementById('tx-share-group-panel');if (sgPanelReset) sgPanelReset.classList.add('hidden');const peopleListEl = document.getElementById('tx-shared-people-list');if (peopleListEl) peopleListEl.innerHTML = '';toggleSharedDebtFields();updateSplitButtonLabel();if (typeof toggleTxCalcBar === 'function') toggleTxCalcBar(false);if (typeof toggleTxMetaDrawer === 'function') toggleTxMetaDrawer(false);if (typeof toggleTxMoreOptions === 'function') toggleTxMoreOptions(false);if (typeof toggleTxCustomSplitEditor === 'function') toggleTxCustomSplitEditor(false);document.getElementById('tx-type').value = initialType;syncAccountDropdown(getPrimaryAccountValue());populateTransferDropdowns();setTransactionType(initialType);if (typeof updateTxMetaSummary === 'function') updateTxMetaSummary();if (typeof updateUnifiedShareBtnUI === 'function') updateUnifiedShareBtnUI();if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();if (typeof updateSubmitButtonLabel === 'function') updateSubmitButtonLabel();document.getElementById('add-sheet-backdrop').classList.remove('hidden');}
+document.getElementById('tx-share-to-group').checked = false;const privOnlyOpen = document.getElementById('tx-share-private-only');if (privOnlyOpen) privOnlyOpen.checked = false;clearTxReceipt(true);const rbReset = document.getElementById('tx-receipt-box');if (rbReset) rbReset.classList.add('hidden');const sgPanelReset = document.getElementById('tx-share-group-panel');if (sgPanelReset) sgPanelReset.classList.add('hidden');const peopleListEl = document.getElementById('tx-shared-people-list');if (peopleListEl) peopleListEl.innerHTML = '';toggleSharedDebtFields();updateSplitButtonLabel();if (typeof toggleTxCalcBar === 'function') toggleTxCalcBar(false);if (typeof toggleTxMetaDrawer === 'function') toggleTxMetaDrawer(false);if (typeof toggleTxMoreOptions === 'function') toggleTxMoreOptions(false);if (typeof toggleTxCustomSplitEditor === 'function') toggleTxCustomSplitEditor(false);document.getElementById('tx-type').value = initialType;syncAccountDropdown(getPrimaryAccountValue());populateTransferDropdowns();setTransactionType(initialType);if (typeof updateTxMetaSummary === 'function') updateTxMetaSummary();if (typeof updateUnifiedShareBtnUI === 'function') updateUnifiedShareBtnUI();if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();if (typeof updateSubmitButtonLabel === 'function') updateSubmitButtonLabel();document.getElementById('add-sheet-backdrop').classList.remove('hidden');}
 function closeAddSheet() {activeConvertShoppingIds = [];document.getElementById('add-sheet-backdrop').classList.add('hidden');}
 function setTransactionType(type) {const txForm = document.getElementById('transaction-form');const plannerPanel = document.getElementById('tx-planner-panel');const btnExp = document.getElementById('btn-type-expense');const btnInc = document.getElementById('btn-type-income');const btnTrf = document.getElementById('btn-type-transfer');const btnPln = document.getElementById('btn-type-planner');const sheetTitle = document.getElementById('transaction-sheet-title');const submitBtn = document.getElementById('submit-btn');const unifiedShareBtn = document.getElementById('tx-unified-share-btn');const recurringWrapper = document.getElementById('tx-recurring-wrapper');const standardCatAccBox = document.getElementById('tx-standard-cat-acc-box');const descFieldsBox = document.getElementById('tx-desc-fields');const accWrapBox = document.getElementById('tx-account-wrap');const transferBox = document.getElementById('tx-transfer-endpoints-box');const shareGroupWrapper = document.getElementById('tx-share-group-wrapper');const moreOptsBtn = document.getElementById('tx-more-opts-btn');const hasOtherTab = syncAddSheetTypeTabs(editingTransactionId ? type : null);if (type === 'planner' && !hasOtherTab) type = 'expense';if (type === 'income' && !isFeatureEnabled('income') && !editingTransactionId) type = 'expense';if (type === 'transfer' && !isFeatureEnabled('transfer') && !editingTransactionId) type = 'expense';const hasIncVis = isFeatureEnabled('income') || (editingTransactionId && type === 'income');const hasTrfVis = isFeatureEnabled('transfer') || (editingTransactionId && type === 'transfer');const inactiveCls = "min-w-0 py-2.5 px-1 text-[11px] font-extrabold rounded-xl text-slate-600 transition flex items-center justify-center gap-1 whitespace-nowrap";if (btnExp) btnExp.className = inactiveCls;if (btnInc) btnInc.className = hasIncVis ? inactiveCls : (inactiveCls + " hidden");if (btnTrf) btnTrf.className = hasTrfVis ? inactiveCls : (inactiveCls + " hidden");if (btnPln) btnPln.className = hasOtherTab ? inactiveCls : (inactiveCls + " hidden");if (type === 'planner') {if (btnPln) btnPln.className = "min-w-0 py-2.5 px-1 text-[11px] font-extrabold rounded-xl bg-white text-sky-600 shadow-sm transition flex items-center justify-center gap-1 whitespace-nowrap";if (txForm) txForm.classList.add('hidden');if (plannerPanel) plannerPanel.classList.remove('hidden');const pOn = isFeatureEnabled('planner');const shOn = isFeatureEnabled('shopping');if (sheetTitle) {sheetTitle.textContent = (!pOn && shOn) ? 'Alışveriş Listesi' : 'Hızlı Ekle';}
 const defaultKind = !pOn && shOn ? 'shopping' : (quickAddActiveKind || 'plan');selectPlannerQuickKind(defaultKind,false);return;}
-if (txForm) txForm.classList.remove('hidden');if (plannerPanel) plannerPanel.classList.add('hidden');document.getElementById('tx-type').value = type;const _ahc = document.getElementById('tx-amount-hero-card');if (_ahc) _ahc.setAttribute('data-tx-mode',type);const _tInp = document.getElementById('tx-title');if (_tInp) _tInp.placeholder = type === 'income' ? 'İsteğe bağlı (ör. Maaş, Burs)' : (type === 'transfer' ? 'İsteğe bağlı (ör. Karttan nakite)' : 'İsteğe bağlı (ör. Market)');const _mDr = document.getElementById('tx-meta-drawer');if (_mDr) _mDr.classList.remove('hidden');const _dWr = document.getElementById('tx-date-wrap');if (_dWr) {_dWr.classList.remove('col-span-12');_dWr.classList.toggle('col-span-5',type === 'transfer');_dWr.classList.toggle('col-span-6',type !== 'transfer');}if (moreOptsBtn) moreOptsBtn.classList.toggle('w-full',type === 'income');const qseSqBtn = document.getElementById('tx-open-qse-btn');if (qseSqBtn) qseSqBtn.classList.toggle('hidden',!!editingTransactionId);if (!editingTransactionId && sheetTitle) {sheetTitle.textContent = type === 'transfer' ? 'Hesaplar Arası Transfer' : 'Yeni İşlem Ekle';}
+if (txForm) txForm.classList.remove('hidden');if (plannerPanel) plannerPanel.classList.add('hidden');document.getElementById('tx-type').value = type;const _ahc = document.getElementById('tx-amount-hero-card');if (_ahc) _ahc.setAttribute('data-tx-mode',type);const _tInp = document.getElementById('tx-title');if (_tInp) _tInp.placeholder = type === 'income' ? 'İsteğe bağlı (ör. Maaş, Burs)' : (type === 'transfer' ? 'İsteğe bağlı (ör. Karttan nakite)' : 'İsteğe bağlı (ör. Market)');const _mDr = document.getElementById('tx-meta-drawer');if (_mDr) _mDr.classList.remove('hidden');const _dWr = document.getElementById('tx-date-wrap');if (_dWr) {_dWr.classList.remove('col-span-12');_dWr.classList.toggle('col-span-5',type === 'transfer');_dWr.classList.toggle('col-span-6',type !== 'transfer');}if (moreOptsBtn) moreOptsBtn.classList.toggle('w-full',type === 'income');const camSqBtn = document.getElementById('tx-camera-scan-btn');if (camSqBtn) camSqBtn.classList.toggle('hidden',!!editingTransactionId || type !== 'expense');const pRcpRow = document.getElementById('tx-personal-receipt-row');if (pRcpRow) pRcpRow.classList.toggle('hidden',type !== 'expense');const inlRcpBar = document.getElementById('tx-receipt-inline-bar');if (inlRcpBar) inlRcpBar.classList.toggle('hidden',type !== 'expense' || !pendingTxReceiptDataUrl);if (!editingTransactionId && sheetTitle) {sheetTitle.textContent = type === 'transfer' ? 'Hesaplar Arası Transfer' : 'Yeni İşlem Ekle';}
 if (type === 'expense') {if (btnExp) btnExp.className = "py-2.5 px-1 text-[11px] font-extrabold rounded-xl bg-white text-rose-600 shadow-sm transition flex items-center justify-center gap-1";submitBtn.className = "flex-1 min-w-0 py-3.5 bg-[#090d16] hover:bg-slate-800 text-white text-xs font-extrabold rounded-2xl shadow-md transition flex items-center justify-center gap-2";submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> Gideri Kaydet';if (unifiedShareBtn) unifiedShareBtn.classList.remove('hidden');if (moreOptsBtn) moreOptsBtn.classList.remove('hidden');const spWrapExp = document.getElementById('tx-split-pay-wrapper');if (spWrapExp) spWrapExp.classList.remove('hidden');if (recurringWrapper) recurringWrapper.classList.remove('hidden');if (standardCatAccBox) standardCatAccBox.classList.remove('hidden');if (descFieldsBox) {descFieldsBox.classList.remove('col-span-12');descFieldsBox.classList.add('col-span-7');}
 if (accWrapBox) accWrapBox.classList.remove('hidden');if (transferBox) transferBox.classList.add('hidden');refreshShareToggleState();refreshSplitControls();populateCategories('expense');syncAccountDropdown();if (typeof updateTxMetaSummary === 'function') updateTxMetaSummary();if (typeof updateUnifiedShareBtnUI === 'function') updateUnifiedShareBtnUI();if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();if (typeof updateSubmitButtonLabel === 'function') updateSubmitButtonLabel();} else if (type === 'income') {if (btnInc) btnInc.className = "py-2.5 px-1 text-[11px] font-extrabold rounded-xl bg-white text-emerald-600 shadow-sm transition flex items-center justify-center gap-1";submitBtn.className = "flex-1 min-w-0 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-2xl shadow-md transition flex items-center justify-center gap-2";submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> Geliri Kaydet';if (unifiedShareBtn) unifiedShareBtn.classList.add('hidden');if (moreOptsBtn) moreOptsBtn.classList.remove('hidden');const spWrapOther = document.getElementById('tx-split-pay-wrapper');if (spWrapOther) {spWrapOther.classList.add('hidden');const spCb = document.getElementById('tx-is-split-pay');if (spCb) {spCb.checked = false;toggleSplitPayFields();}}
 if (recurringWrapper) recurringWrapper.classList.remove('hidden');if (standardCatAccBox) standardCatAccBox.classList.remove('hidden');if (descFieldsBox) {descFieldsBox.classList.remove('col-span-12');descFieldsBox.classList.add('col-span-7');}
@@ -502,9 +502,9 @@ ${others.map(m => {const isSel = selectedIds.has(m.user_id);return `<button type
 function compressImageToDataUrl(file,maxDim = 900,quality = 0.68) {return new Promise((resolve,reject) => {const reader = new FileReader();reader.onerror = () => reject(new Error('Görsel okunamadı'));reader.onload = () => {const img = new Image();img.onerror = () => reject(new Error('Geçersiz görsel'));img.onload = () => {let w = img.width,h = img.height;if (w > maxDim || h > maxDim) {if (w >= h) {h = Math.round(h * maxDim / w);w = maxDim;}
 else {w = Math.round(w * maxDim / h);h = maxDim;}}
 const canvas = document.createElement('canvas');canvas.width = w;canvas.height = h;canvas.getContext('2d').drawImage(img,0,0,w,h);resolve(canvas.toDataURL('image/jpeg',quality));};img.src = reader.result;};reader.readAsDataURL(file);});}
-async function handleTxReceiptFile(input) {const file = input.files && input.files[0];if (!file) return;try {pendingTxReceiptDataUrl = await compressImageToDataUrl(file);const t1 = document.getElementById('tx-receipt-thumb');if (t1) t1.src = pendingTxReceiptDataUrl;const w1 = document.getElementById('tx-receipt-preview-wrap');if (w1) w1.classList.remove('hidden');const l1 = document.getElementById('tx-receipt-btn-label');if (l1) l1.textContent = 'Fişi Değiştir';const t2 = document.getElementById('tx-personal-receipt-thumb');if (t2) t2.src = pendingTxReceiptDataUrl;const w2 = document.getElementById('tx-personal-receipt-actions');if (w2) w2.classList.remove('hidden');const l2 = document.getElementById('tx-personal-receipt-lbl');if (l2) l2.textContent = 'Fişi Değiştir';if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();} catch (e) {showToast('Fiş fotoğrafı işlenemedi');}
+async function handleTxReceiptFile(input) {const file = input.files && input.files[0];if (!file) return;try {pendingTxReceiptDataUrl = await compressImageToDataUrl(file);_editingLocalReceiptRemoved = false;const t1 = document.getElementById('tx-receipt-thumb');if (t1) t1.src = pendingTxReceiptDataUrl;const w1 = document.getElementById('tx-receipt-preview-wrap');if (w1) w1.classList.remove('hidden');const l1 = document.getElementById('tx-receipt-btn-label');if (l1) l1.textContent = 'Fişi Değiştir';const t2 = document.getElementById('tx-personal-receipt-thumb');if (t2) t2.src = pendingTxReceiptDataUrl;const w2 = document.getElementById('tx-personal-receipt-actions');if (w2) w2.classList.remove('hidden');const l2 = document.getElementById('tx-personal-receipt-lbl');if (l2) l2.textContent = 'Fişi Değiştir';const t3 = document.getElementById('tx-inline-receipt-thumb');if (t3) t3.src = pendingTxReceiptDataUrl;const w3 = document.getElementById('tx-receipt-inline-bar');if (w3) w3.classList.remove('hidden');if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();} catch (e) {showToast('Fiş fotoğrafı işlenemedi');}
 input.value = '';}
-function clearTxReceipt() {pendingTxReceiptDataUrl = '';const pw = document.getElementById('tx-receipt-preview-wrap');if (pw) pw.classList.add('hidden');const lbl = document.getElementById('tx-receipt-btn-label');if (lbl) lbl.textContent = 'Fiş';const pw2 = document.getElementById('tx-personal-receipt-actions');if (pw2) pw2.classList.add('hidden');const lbl2 = document.getElementById('tx-personal-receipt-lbl');if (lbl2) lbl2.textContent = 'Fiş Fotoğrafı Ekle';if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();}
+function clearTxReceipt(isReset) {pendingTxReceiptDataUrl = '';_editingLocalReceiptRemoved = !isReset;const pw = document.getElementById('tx-receipt-preview-wrap');if (pw) pw.classList.add('hidden');const lbl = document.getElementById('tx-receipt-btn-label');if (lbl) lbl.textContent = 'Fiş';const pw2 = document.getElementById('tx-personal-receipt-actions');if (pw2) pw2.classList.add('hidden');const lbl2 = document.getElementById('tx-personal-receipt-lbl');if (lbl2) lbl2.textContent = 'Fiş Fotoğrafı Ekle';const pw3 = document.getElementById('tx-receipt-inline-bar');if (pw3) pw3.classList.add('hidden');if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();}
 function openImageLightbox(src,caption = 'Fiş / Dekont') {const safeSrc = sanitizeImageDataUrl(src);if (!safeSrc) {showToast('Geçersiz görsel formatı');return;}
 document.getElementById('lightbox-img').src = safeSrc;document.getElementById('lightbox-caption').textContent = caption;document.getElementById('image-lightbox-backdrop').classList.remove('hidden');}
 function closeImageLightbox() {document.getElementById('image-lightbox-backdrop').classList.add('hidden');}
@@ -590,36 +590,36 @@ const removedOldIds = new Set();if (editingTransactionId) {const oldTx = transac
 const primarySavedTx = builtRecords[0];if (personalExtraEntered > 0) {primarySavedTx.personalExtraTitle = personalExtraTitle;primarySavedTx.personalExtraAmount = Math.round(personalExtraEntered * exchangeRate * 100) / 100;primarySavedTx.personalExtraOriginal = personalExtraEntered;}
 if (isSharedDebt && sharedEntries.length) {primarySavedTx.splits = sharedEntries.map(en => ({person: en.person,debtorId: en.debtorId || null,amount: en.amount}));if (shareChecked) {primarySavedTx.sharedToGroup = true;primarySavedTx.sharedPrivateOnly = !!sharePrivateOnly;}}
 transactions.unshift(...builtRecords);debts = debts.filter(d => d.sharedTxId !== primarySavedTx.id && !removedOldIds.has(d.sharedTxId));if (isSharedDebt) {sharedEntries.filter(en => !en.debtorId).forEach((entry,idx) => {debts.unshift({id: Date.now() + idx + 10,person: `${entry.person} (${title})`,amount: convertSplitAmountToTry(entry.amount,currency,exchangeRate),type: 'receivable',source: 'shared',accountId: accountId || null,sharedTxId: primarySavedTx.id});});}
-document.getElementById('tx-title').value = '';document.getElementById('tx-desc-toggle').checked = false;toggleDescField(false);document.getElementById('tx-amount').value = '';const calcBadgeSp = document.getElementById('tx-calc-result-badge');if (calcBadgeSp) calcBadgeSp.classList.add('hidden');document.getElementById('tx-recurring').checked = false;document.getElementById('tx-is-shared-debt').checked = false;togglePersonalExtraRow(false);document.getElementById('tx-is-split-pay').checked = false;toggleSplitPayFields();document.getElementById('tx-share-to-group').checked = false;const privSpReset = document.getElementById('tx-share-private-only');if (privSpReset) privSpReset.checked = false;const peopleListElSp = document.getElementById('tx-shared-people-list');if (peopleListElSp) peopleListElSp.innerHTML = '';const _shopIdsSp = [...activeConvertShoppingIds];updateSplitButtonLabel();toggleSharedDebtFields();editingTransactionId = null;closeAddSheet();clearConvertedSharedShoppingItems(_shopIdsSp);updateUI();updateFxCardUI();triggerCloudSave();showToast(`Parçalı ödeme kaydedildi (${builtRecords[0].paymentMethod} + ${builtRecords[1].paymentMethod})`);if (shareChecked) {const totalCombinedTry = builtRecords.reduce((s,r) => s + r.amount,0);const sharedOnlyTry = Math.max(0,Math.round((totalCombinedTry - (personalExtraEntered * exchangeRate)) * 100) / 100);const combinedForShare = {...primarySavedTx,title,amount: sharedOnlyTry,originalAmount: effectiveEnteredAmount,paymentMethod: `${builtRecords[0].paymentMethod} + ${builtRecords[1].paymentMethod}`};handleGroupShareAfterSave(combinedForShare,true,sharedEntries,sharePrivateOnly);}
+document.getElementById('tx-title').value = '';document.getElementById('tx-desc-toggle').checked = false;toggleDescField(false);document.getElementById('tx-amount').value = '';const calcBadgeSp = document.getElementById('tx-calc-result-badge');if (calcBadgeSp) calcBadgeSp.classList.add('hidden');document.getElementById('tx-recurring').checked = false;document.getElementById('tx-is-shared-debt').checked = false;togglePersonalExtraRow(false);document.getElementById('tx-is-split-pay').checked = false;toggleSplitPayFields();document.getElementById('tx-share-to-group').checked = false;const privSpReset = document.getElementById('tx-share-private-only');if (privSpReset) privSpReset.checked = false;const peopleListElSp = document.getElementById('tx-shared-people-list');if (peopleListElSp) peopleListElSp.innerHTML = '';const _shopIdsSp = [...activeConvertShoppingIds];updateSplitButtonLabel();toggleSharedDebtFields();const _isPublicGroupShareSp = !!(shareChecked && !sharePrivateOnly);if (primarySavedTx && !_isPublicGroupShareSp) {if (pendingTxReceiptDataUrl) {primarySavedTx.hasLocalReceipt = true;saveLocalReceipt(primarySavedTx.id,pendingTxReceiptDataUrl);} else if (_editingLocalReceiptRemoved && primarySavedTx.hasLocalReceipt) {primarySavedTx.hasLocalReceipt = false;deleteLocalReceipt(primarySavedTx.id);}clearTxReceipt(true);} else if (!primarySavedTx) {clearTxReceipt(true);}editingTransactionId = null;closeAddSheet();clearConvertedSharedShoppingItems(_shopIdsSp);updateUI();updateFxCardUI();triggerCloudSave();showToast(`Parçalı ödeme kaydedildi (${builtRecords[0].paymentMethod} + ${builtRecords[1].paymentMethod})`);if (shareChecked) {const totalCombinedTry = builtRecords.reduce((s,r) => s + r.amount,0);const sharedOnlyTry = Math.max(0,Math.round((totalCombinedTry - (personalExtraEntered * exchangeRate)) * 100) / 100);const combinedForShare = {...primarySavedTx,title,amount: sharedOnlyTry,originalAmount: effectiveEnteredAmount,paymentMethod: `${builtRecords[0].paymentMethod} + ${builtRecords[1].paymentMethod}`};handleGroupShareAfterSave(combinedForShare,true,sharedEntries,sharePrivateOnly);}
 return;}
 const paymentMethod = posCard ? posCard.name : (account ? account.name : 'Genel');const record = {type,title,amount: posCharge ? posCharge.totalTry : effectiveAmountTRY,date,category,paymentMethod,recurring,accountId: accountId || null,currency,originalAmount: effectiveEnteredAmount,exchangeRate,isPos: !!posCharge,cardId: posCharge ? posCard.id : undefined,posFeePercent: posCharge ? posCharge.feePct : undefined,posFeeUsd: posCharge ? posCharge.feeUsd : undefined,posBaseUsd: posCharge ? posCharge.baseUsd : undefined,usdAmount: posCharge ? posCharge.totalUsd : undefined};let savedTx = null;const wasEditing = !!editingTransactionId;if (editingTransactionId) {const idx = transactions.findIndex(t => t.id === editingTransactionId);if (idx >= 0) {transactions[idx] = {...transactions[idx],...record};savedTx = transactions[idx];}} else {savedTx = {id: Date.now(),...record};transactions.unshift(savedTx);}
 let savedPersonalExtraTx = null;if (savedTx) {transactions = transactions.filter(t => t.parentSharedTxId !== savedTx.id);if (type === 'expense' && personalExtraEntered > 0) {savedPersonalExtraTx = buildPersonalExtraTxRecord(savedTx.id);if (savedPersonalExtraTx) transactions.unshift(savedPersonalExtraTx);}}
 if (savedTx && type === 'expense') {debts = debts.filter(d => d.sharedTxId !== savedTx.id);delete savedTx.baseSplits;delete savedTx.splitsCurrency;if (isSharedDebt) {savedTx.splits = sharedEntries.map(en => ({person: en.person,debtorId: en.debtorId || null,amount: en.amount}));sharedEntries.filter(en => !en.debtorId).forEach((entry,idx) => {debts.unshift({id: Date.now() + idx + 2,person: `${entry.person} (${title})`,amount: convertSplitAmountToTry(entry.amount,currency,exchangeRate),type: 'receivable',source: 'shared',accountId: accountId || null,sharedTxId: savedTx.id});});} else {savedTx.splits = [];}}
-document.getElementById('tx-title').value = '';document.getElementById('tx-desc-toggle').checked = false;toggleDescField(false);document.getElementById('tx-amount').value = '';const calcBadge = document.getElementById('tx-calc-result-badge');if (calcBadge) calcBadge.classList.add('hidden');document.getElementById('tx-recurring').checked = false;document.getElementById('tx-is-shared-debt').checked = false;togglePersonalExtraRow(false);document.getElementById('tx-share-to-group').checked = false;const privRegReset = document.getElementById('tx-share-private-only');if (privRegReset) privRegReset.checked = false;const peopleListEl = document.getElementById('tx-shared-people-list');if (peopleListEl) peopleListEl.innerHTML = '';const _shopIdsReg = [...activeConvertShoppingIds];updateSplitButtonLabel();toggleSharedDebtFields();editingTransactionId = null;closeAddSheet();clearConvertedSharedShoppingItems(_shopIdsReg);updateUI();updateFxCardUI();triggerCloudSave();if (posCharge && savedTx && !wasEditing && !shareChecked) {const undoId = savedTx.id;const extraUndoId = savedPersonalExtraTx ? savedPersonalExtraTx.id : null;showToastWithUndo(`${posCard.name}: -${formatUsd(posCharge.totalUsd)} (kom. dahil) • gidere işlendi`,() => {transactions = transactions.filter(t => t.id !== undoId && t.id !== extraUndoId);debts = debts.filter(d => d.sharedTxId !== undoId);updateUI();updateFxCardUI();triggerCloudSave();showToast('POS harcaması geri alındı');});} else if (savedPersonalExtraTx) {showToast(`Ortak (${formatCurrency(savedTx.amount)}) + Kişisel "${savedPersonalExtraTx.title}" (${formatCurrency(savedPersonalExtraTx.amount)}) ayrı kaydedildi!`);} else {showToast(isSharedDebt ? `Gider kaydedildi • ${sharedEntries.length} kişiye bölüştürüldü` : (posCharge ? `${posCard.name}: -${formatUsd(posCharge.totalUsd)} (kom. dahil)` : 'İşlem kaydedildi'));}
+document.getElementById('tx-title').value = '';document.getElementById('tx-desc-toggle').checked = false;toggleDescField(false);document.getElementById('tx-amount').value = '';const calcBadge = document.getElementById('tx-calc-result-badge');if (calcBadge) calcBadge.classList.add('hidden');document.getElementById('tx-recurring').checked = false;document.getElementById('tx-is-shared-debt').checked = false;togglePersonalExtraRow(false);document.getElementById('tx-share-to-group').checked = false;const privRegReset = document.getElementById('tx-share-private-only');if (privRegReset) privRegReset.checked = false;const peopleListEl = document.getElementById('tx-shared-people-list');if (peopleListEl) peopleListEl.innerHTML = '';const _shopIdsReg = [...activeConvertShoppingIds];updateSplitButtonLabel();toggleSharedDebtFields();const _isPublicGroupShareReg = !!(shareChecked && !sharePrivateOnly);if (savedTx && !_isPublicGroupShareReg) {if (pendingTxReceiptDataUrl) {savedTx.hasLocalReceipt = true;saveLocalReceipt(savedTx.id,pendingTxReceiptDataUrl);} else if (_editingLocalReceiptRemoved && savedTx.hasLocalReceipt) {savedTx.hasLocalReceipt = false;deleteLocalReceipt(savedTx.id);}clearTxReceipt(true);} else if (!savedTx) {clearTxReceipt(true);}editingTransactionId = null;closeAddSheet();clearConvertedSharedShoppingItems(_shopIdsReg);updateUI();updateFxCardUI();triggerCloudSave();if (posCharge && savedTx && !wasEditing && !shareChecked) {const undoId = savedTx.id;const extraUndoId = savedPersonalExtraTx ? savedPersonalExtraTx.id : null;showToastWithUndo(`${posCard.name}: -${formatUsd(posCharge.totalUsd)} (kom. dahil) • gidere işlendi`,() => {if (typeof deleteLocalReceipt === 'function') deleteLocalReceipt(undoId);transactions = transactions.filter(t => t.id !== undoId && t.id !== extraUndoId);debts = debts.filter(d => d.sharedTxId !== undoId);updateUI();updateFxCardUI();triggerCloudSave();showToast('POS harcaması geri alındı');});} else if (savedPersonalExtraTx) {showToast(`Ortak (${formatCurrency(savedTx.amount)}) + Kişisel "${savedPersonalExtraTx.title}" (${formatCurrency(savedPersonalExtraTx.amount)}) ayrı kaydedildi!`);} else {showToast(isSharedDebt ? `Gider kaydedildi • ${sharedEntries.length} kişiye bölüştürüldü` : (posCharge ? `${posCard.name}: -${formatUsd(posCharge.totalUsd)} (kom. dahil)` : 'İşlem kaydedildi'));}
 if (type === 'expense' && savedTx) handleGroupShareAfterSave(savedTx,shareChecked,sharedEntries,sharePrivateOnly);});function editTransaction(id) {const tx = transactions.find(t => t.id === id);if (!tx) return;editingTransactionId = id;syncAddSheetTypeTabs();document.getElementById('transaction-sheet-title').textContent = tx.type === 'transfer' ? 'Transferi Düzenle' : 'İşlemi Düzenle';setTransactionType(tx.type);if (tx.type === 'transfer') {populateTransferDropdowns(tx.fromEndpoint,tx.toEndpoint);const defaultTitle = `${tx.fromName || ''} → ${tx.toName || ''}`;const hasCustomDesc = !!(tx.title && tx.title !== defaultTitle);document.getElementById('tx-desc-toggle').checked = hasCustomDesc;toggleDescField(false);document.getElementById('tx-title').value = hasCustomDesc ? tx.title : '';} else {const catNameForDesc = getCategoryDetails(tx.type,tx.category).name;const hasCustomDesc = !!(tx.title && tx.title !== catNameForDesc);document.getElementById('tx-desc-toggle').checked = hasCustomDesc;toggleDescField(false);document.getElementById('tx-title').value = hasCustomDesc ? tx.title : '';if (tx.splitPayGroupId) {const siblings = transactions.filter(t => t.splitPayGroupId === tx.splitPayGroupId);if (siblings.length >= 2) {const leg1 = siblings[siblings.length - 1];const leg2 = siblings[0];syncAccountDropdown(leg1.accountId || accounts[0]?.id);const spCb = document.getElementById('tx-is-split-pay');if (spCb) {spCb.checked = true;toggleSplitPayFields();}
 populateSplitPayAccount2(leg2.accountId);const totOrig = (Number(leg1.originalAmount ?? leg1.amount) + Number(leg2.originalAmount ?? leg2.amount));setTimeout(() => {document.getElementById('tx-amount').value = Math.round(totOrig * 100) / 100;document.getElementById('tx-split-amt1').value = leg1.originalAmount ?? leg1.amount;document.getElementById('tx-split-amt2').value = leg2.originalAmount ?? leg2.amount;updateSplitPayLabelsAndPreview();},0);} else {syncAccountDropdown(tx.accountId || '');}} else {syncAccountDropdown(tx.accountId || '');}
 document.getElementById('tx-category').value = tx.category || '';if (tx.type === 'expense') {const splits = Array.isArray(tx.splits) ? tx.splits : [];const linkedExtra = transactions.find(t => t.parentSharedTxId === tx.id);document.getElementById('tx-share-to-group').checked = !!tx.sharedToGroup;const privOnlyEdit = document.getElementById('tx-share-private-only');if (privOnlyEdit) privOnlyEdit.checked = !!tx.sharedPrivateOnly;document.getElementById('tx-is-shared-debt').checked = splits.length > 0;const listEl = document.getElementById('tx-shared-people-list');if (listEl) listEl.innerHTML = '';toggleSharedDebtFields();if (linkedExtra) {togglePersonalExtraRow(true);const pt = document.getElementById('tx-personal-extra-title');const pa = document.getElementById('tx-personal-extra-amt');if (pt) pt.value = linkedExtra.title || '';if (pa) pa.value = linkedExtra.originalAmount ?? linkedExtra.amount;} else if (tx.personalExtraAmount > 0) {togglePersonalExtraRow(true);const pt = document.getElementById('tx-personal-extra-title');const pa = document.getElementById('tx-personal-extra-amt');if (pt) pt.value = tx.personalExtraTitle || 'Kişisel Harcama';if (pa) pa.value = tx.personalExtraOriginal ?? tx.personalExtraAmount;} else {togglePersonalExtraRow(false);}
 if (splits.length && listEl) {listEl.innerHTML = '';const needToNative = (tx.splitsCurrency === 'TRY' && tx.currency && tx.currency !== 'TRY' && Number(tx.exchangeRate) > 0);splits.forEach(s => {const dispAmt = needToNative ? Math.round((Number(s.amount || 0) / Number(tx.exchangeRate)) * 100) / 100 : s.amount;addSharedPersonRow(s.person,s.debtorId || null,dispAmt);});}
 refreshShareToggleState();refreshSplitControls();updateSplitButtonLabel();updateSharedSplitSummary();}}
 const linkedExtraForAmt = tx.type === 'expense' ? transactions.find(t => t.parentSharedTxId === tx.id) : null;const baseOrigAmt = Number(tx.originalAmount ?? tx.amount) || 0;const extraOrigAmt = linkedExtraForAmt ? (Number(linkedExtraForAmt.originalAmount ?? linkedExtraForAmt.amount) || 0) : 0;document.getElementById('tx-amount').value = Math.round((baseOrigAmt + extraOrigAmt) * 100) / 100;if (linkedExtraForAmt) updateSharedSplitSummary();const calcBadge = document.getElementById('tx-calc-result-badge');if (calcBadge) calcBadge.classList.add('hidden');document.getElementById('tx-date').value = tx.date || getTodayOffset(0);document.getElementById('tx-recurring').checked = !!tx.recurring;document.getElementById('tx-currency').value = tx.currency || 'TRY';document.getElementById('tx-rate').value = tx.exchangeRate || (tx.currency === 'USD' ? fxState.usdRate : 1);updateCurrencyPillUI();toggleTxCurrencyDrawer(false);if (typeof toggleTxCalcBar === 'function') toggleTxCalcBar(false);if (typeof toggleTxMetaDrawer === 'function') toggleTxMetaDrawer(false);if (typeof updateTxMetaSummary === 'function') updateTxMetaSummary();if (typeof updateUnifiedShareBtnUI === 'function') updateUnifiedShareBtnUI();if (typeof toggleTxMoreOptions === 'function') toggleTxMoreOptions(!!tx.splitPayGroupId);if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();if (tx.type === 'expense' && Array.isArray(tx.splits) && tx.splits.length > 0 && typeof toggleTxCustomSplitEditor === 'function') {const hasExtEdit = tx.splits.some(s => !s.debtorId);const valsEdit = tx.splits.map(s => Number(s.amount || 0));const allSameEdit = valsEdit.every(v => Math.abs(v - valsEdit[0]) <= 0.05);toggleTxCustomSplitEditor(!tx.sharedToGroup || hasExtEdit || !allSameEdit);}
-if (typeof updateSubmitButtonLabel === 'function') updateSubmitButtonLabel();else document.getElementById('submit-btn').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Değişiklikleri Kaydet';if (tx.isPos && tx.posFeePercent !== undefined && tx.posFeePercent !== null) document.getElementById('tx-pos-fee-pct').value = tx.posFeePercent;updateTransferPreview();document.getElementById('add-sheet-backdrop').classList.remove('hidden');}
+if (typeof updateSubmitButtonLabel === 'function') updateSubmitButtonLabel();else document.getElementById('submit-btn').innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Değişiklikleri Kaydet';if (tx.isPos && tx.posFeePercent !== undefined && tx.posFeePercent !== null) document.getElementById('tx-pos-fee-pct').value = tx.posFeePercent;updateTransferPreview();clearTxReceipt(true);if (tx.hasLocalReceipt && (!tx.sharedToGroup || tx.sharedPrivateOnly)) {getLocalReceipt(tx.id).then(dUrl => {if (dUrl && editingTransactionId === tx.id) {pendingTxReceiptDataUrl = dUrl;const t2 = document.getElementById('tx-personal-receipt-thumb');if (t2) t2.src = dUrl;const w2 = document.getElementById('tx-personal-receipt-actions');if (w2) w2.classList.remove('hidden');const l2 = document.getElementById('tx-personal-receipt-lbl');if (l2) l2.textContent = 'Fişi Değiştir';const t3 = document.getElementById('tx-inline-receipt-thumb');if (t3) t3.src = dUrl;const w3 = document.getElementById('tx-receipt-inline-bar');if (w3) w3.classList.remove('hidden');}});}document.getElementById('add-sheet-backdrop').classList.remove('hidden');}
 function deleteTransactionNow(id) {const idx = transactions.findIndex(t => t.id === id);if (idx < 0) return;const tx = transactions[idx];const removedRows = tx.splitPayGroupId
 ? transactions.map((t,i) => ({t,i})).filter(x => x.t.splitPayGroupId === tx.splitPayGroupId)
-: [{t: tx,i: idx}];const removedIds = new Set(removedRows.map(x => x.t.id));const removedDebts = debts.filter(d => removedIds.has(d.sharedTxId));const unlinkedExtras = [];transactions.forEach(t => {if (t && removedIds.has(t.parentSharedTxId)) {unlinkedExtras.push({tx: t,prevParent: t.parentSharedTxId});delete t.parentSharedTxId;}});transactions = transactions.filter(t => !removedIds.has(t.id));debts = debts.filter(d => !removedIds.has(d.sharedTxId));removedRows.forEach(({t}) => {if (t && t.sharedToGroup && sharedState.groupId) {removeSharedRecordsForTx(t.id).catch(() => {});cancelPersonalDebtsRemote(t.id,!!t.sharedPrivateOnly).catch(() => {});}});if (removedRows.some(({t}) => t && t.sharedToGroup) && sharedState.groupId) {setTimeout(() => {refreshSharedData().catch(() => {});},600);}
+: [{t: tx,i: idx}];const removedIds = new Set(removedRows.map(x => x.t.id));removedIds.forEach(rid => {if (typeof deleteLocalReceipt === 'function') deleteLocalReceipt(rid);});const removedDebts = debts.filter(d => removedIds.has(d.sharedTxId));const unlinkedExtras = [];transactions.forEach(t => {if (t && removedIds.has(t.parentSharedTxId)) {unlinkedExtras.push({tx: t,prevParent: t.parentSharedTxId});delete t.parentSharedTxId;}});transactions = transactions.filter(t => !removedIds.has(t.id));debts = debts.filter(d => !removedIds.has(d.sharedTxId));removedRows.forEach(({t}) => {if (t && t.sharedToGroup && sharedState.groupId) {removeSharedRecordsForTx(t.id).catch(() => {});cancelPersonalDebtsRemote(t.id,!!t.sharedPrivateOnly).catch(() => {});}});if (removedRows.some(({t}) => t && t.sharedToGroup) && sharedState.groupId) {setTimeout(() => {refreshSharedData().catch(() => {});},600);}
 updateUI();updateFxCardUI();triggerCloudSave();showToastWithUndo(removedRows.length > 1 ? 'Parçalı kayıt silindi' : 'Kayıt silindi',() => {removedRows.forEach(({t,i}) => {transactions.splice(Math.min(i,transactions.length),0,t);});unlinkedExtras.forEach(({tx: exTx,prevParent}) => {exTx.parentSharedTxId = prevParent;});if (removedDebts.length) debts.unshift(...removedDebts);updateUI();updateFxCardUI();triggerCloudSave();showToast('İşlem geri alındı');});}
 function repeatTransaction(id) {const tx = transactions.find(t => t.id === id);if (!tx) return;const today = getTodayOffset(0);const copy = {...tx,id: Date.now(),date: today,sharedToGroup: false};delete copy.sharedPrivateOnly;delete copy.splits;delete copy.baseSplits;delete copy.splitsCurrency;delete copy.splitPayGroupId;delete copy.personalDebtId;delete copy.debtRecordId;delete copy.parentSharedTxId;delete copy.personalExtraTitle;delete copy.personalExtraAmount;delete copy.personalExtraOriginal;delete copy.isShareRefund;transactions.unshift(copy);updateUI();updateFxCardUI();triggerCloudSave();showToast(`"${tx.title}" bugünün tarihiyle tekrarlandı`);}
 function setFilter(flt) {currentFilter = flt;['all','expense','income','transfer','recurring'].forEach(k => {const btn = document.getElementById(`flt-${k}`);if (!btn) return;const isHid = btn.classList.contains('hidden');btn.className = (isHid ? 'hidden ' : '') + (k === flt
 ? "flex-1 min-w-0 py-1.5 px-1 rounded-xl text-[10.5px] font-extrabold bg-[#090d16] text-white text-center truncate transition"
 : "flex-1 min-w-0 py-1.5 px-1 rounded-xl text-[10.5px] font-bold text-slate-500 text-center truncate transition");});renderTransactions();}
-function renderHeroAccountsList() {const heroListEl = document.getElementById('hero-accounts-list');if (!heroListEl) return;if (!accounts.length) {heroListEl.innerHTML = '';heroListEl.className = 'hidden';return;}const incomeOn = typeof isFeatureEnabled === 'function' ? isFeatureEnabled('income') : true;const curMonthKey = getCurrentMonthKey();const rowsHtml = accounts.map(a => {if (!incomeOn) {const spentInfo = getAccountMonthlyExpenseInfo(a,curMonthKey);const valStr = formatCurrency(spentInfo.totalTry);const amtCls = spentInfo.totalTry > 0 ? 'text-rose-300' : 'text-slate-400';return `
-<div class="flex items-center justify-between gap-2 bg-white/[0.08] border border-white/10 rounded-lg px-2 py-1 text-[10px] leading-tight">
-<span class="text-slate-300 font-semibold truncate">${escHtml(a.name)}</span>
+function renderHeroAccountsList() {const heroListEl = document.getElementById('hero-accounts-list');if (!heroListEl) return;if (!accounts.length) {heroListEl.innerHTML = '';heroListEl.className = 'hidden';return;}const incomeOn = typeof isFeatureEnabled === 'function' ? isFeatureEnabled('income') : true;const curMonthKey = getCurrentMonthKey();const rowsHtml = accounts.map(a => {if (!incomeOn) {const spentInfo = getAccountMonthlyExpenseInfo(a,curMonthKey);const valStr = formatCurrency(spentInfo.totalTry);const amtCls = spentInfo.totalTry > 0 ? 'cio-hero-acc-amt-exp' : 'text-slate-400';return `
+<div class="flex items-center justify-between gap-2 cio-hero-acc-pill rounded-lg px-2 py-1 text-[10px] leading-tight">
+<span class="cio-hero-acc-name font-semibold truncate">${escHtml(a.name)}</span>
 <span class="font-extrabold ${amtCls} shrink-0">${valStr}</span>
 </div>`;}
 const totalTry = getAccountBalanceTry(a);const valStr = a.currency === 'TRY' ? formatCurrency(totalTry) : `${a.currency === 'USD' ? '$' : '€'}${Number(totalTry / (a.rate || 1)).toFixed(0)}`;return `
-<div class="flex items-center justify-between gap-2 bg-white/[0.08] border border-white/10 rounded-lg px-2 py-1 text-[10px] leading-tight">
-<span class="text-slate-300 font-semibold truncate">${escHtml(a.name)}</span>
-<span class="font-extrabold text-emerald-300 shrink-0">${valStr}</span>
+<div class="flex items-center justify-between gap-2 cio-hero-acc-pill rounded-lg px-2 py-1 text-[10px] leading-tight">
+<span class="cio-hero-acc-name font-semibold truncate">${escHtml(a.name)}</span>
+<span class="font-extrabold cio-hero-acc-amt-inc shrink-0">${valStr}</span>
 </div>`;}).join('');const needsScroll = accounts.length > 3;heroListEl.className = needsScroll
 ? 'flex flex-col gap-1 min-w-[132px] max-w-[165px] max-h-[108px] overflow-y-auto no-scrollbar'
 : 'flex flex-col gap-1 min-w-[132px] max-w-[165px]';heroListEl.innerHTML = incomeOn
@@ -641,8 +641,8 @@ container.innerHTML = transferList.slice(0,6).map(t => {const valDisplay = t.cur
 </div>
 </div>`;}).join('');}
 let _lastRenderedMonthKey = '';function updateUI() {const curMonthKey = getCurrentMonthKey();_lastRenderedMonthKey = curMonthKey;const incomeOn = typeof isFeatureEnabled === 'function' ? isFeatureEnabled('income') : true;if (currentTabName === 'home') {const hdrEl = document.getElementById('header-title');const rawHomeHdr = incomeOn ? 'Varlık Özeti' : 'Harcama Özeti';if (hdrEl) hdrEl.textContent = (typeof translateText === 'function' && appLang !== 'tr') ? translateText(rawHomeHdr) : rawHomeHdr;}
-let income = 0,expense = 0,monthExpCount = 0;const monthExpDays = new Set();monthTransactions(curMonthKey).forEach(t => {if (t.type === 'income') income += Number(t.amount || 0);else if (t.type === 'expense') {const ownAmt = getOwnExpenseAmount(t);if (ownAmt > 0) {expense += ownAmt;monthExpCount++;if (t.date) monthExpDays.add(t.date);}}});const heroDailyAvg = monthExpCount > 0 ? (expense / Math.max(monthExpDays.size,1)) : 0;const net = accounts.length > 0 ? accounts.reduce((sum,a) => sum + getAccountBalanceTry(a),0) : transactions.reduce((sum,t) => t.type === 'income' ? sum + Number(t.amount || 0) : (t.type === 'expense' ? sum - Number(t.amount || 0) : sum),0);const cashAcc = accounts.find(a => a.id === 'cash-try') || accounts[0];const pocketCash = cashAcc ? getAccountBalanceTry(cashAcc) : 0;const netBalanceEl = document.getElementById('net-balance');const heroDotEl = document.getElementById('hero-title-dot');const heroTitleEl = document.getElementById('hero-title-text');const t1Wrap = document.getElementById('hero-tile1-icon-wrap');const t1Icon = document.getElementById('hero-tile1-icon');const t1Lbl = document.getElementById('hero-tile1-label');const t2Wrap = document.getElementById('hero-tile2-icon-wrap');const t2Icon = document.getElementById('hero-tile2-icon');const t2Lbl = document.getElementById('hero-tile2-label');if (incomeOn) {if (heroDotEl) heroDotEl.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';if (heroTitleEl) heroTitleEl.textContent = 'Toplam Net Varlık';netBalanceEl.textContent = formatCurrency(net);netBalanceEl.classList.toggle('text-rose-300',net < 0);netBalanceEl.classList.toggle('text-white',net >= 0);if (t1Wrap) t1Wrap.className = 'w-8 h-8 rounded-xl bg-emerald-400/20 text-emerald-300 flex items-center justify-center shrink-0';if (t1Icon) t1Icon.className = 'fa-solid fa-arrow-trend-up text-xs';if (t1Lbl) t1Lbl.textContent = 'Bu Ay Giriş';document.getElementById('total-income').textContent = formatCurrency(income);if (t2Wrap) t2Wrap.className = 'w-8 h-8 rounded-xl bg-rose-400/20 text-rose-300 flex items-center justify-center shrink-0';if (t2Icon) t2Icon.className = 'fa-solid fa-arrow-trend-down text-xs';if (t2Lbl) t2Lbl.textContent = 'Bu Ay Çıkış';document.getElementById('total-expense').textContent = formatCurrency(expense);} else {if (heroDotEl) heroDotEl.className = 'w-2 h-2 rounded-full bg-rose-400 animate-pulse';if (heroTitleEl) heroTitleEl.textContent = 'Bu Ay Toplam Harcama';netBalanceEl.textContent = formatCurrency(expense);netBalanceEl.classList.remove('text-rose-300');netBalanceEl.classList.add('text-white');if (t1Wrap) t1Wrap.className = 'w-8 h-8 rounded-xl bg-sky-400/20 text-sky-300 flex items-center justify-center shrink-0';if (t1Icon) t1Icon.className = 'fa-solid fa-receipt text-xs';if (t1Lbl) t1Lbl.textContent = 'Bu Ay İşlem';document.getElementById('total-income').textContent = `${monthExpCount} harcama`;if (t2Wrap) t2Wrap.className = 'w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center shrink-0';if (t2Icon) t2Icon.className = 'fa-solid fa-calendar-day text-xs';if (t2Lbl) t2Lbl.textContent = 'Günlük Ortalama';document.getElementById('total-expense').textContent = formatCurrency(heroDailyAvg);}
-renderHeroAccountsList();const totalCardsRemainingUsd = fxState.cards.reduce((totalUsd,card) => totalUsd + getCardStats(card).remainingUsd,0);const totalCardsRemainingTry = totalCardsRemainingUsd * fxState.usdRate;document.getElementById('pocket-cash-try').textContent = formatUsd(totalCardsRemainingUsd);document.getElementById('card-waiting-try').textContent = `≈ ${formatCurrency(totalCardsRemainingTry)} çekilebilir`;const fxStatCardEl = document.getElementById('home-fxcard-stat-card');const dLimCardEl = document.getElementById('home-daily-limit-card');const showFxHome = isFeatureEnabled('fxcard') && Array.isArray(fxState.cards) && fxState.cards.length > 0;if (fxStatCardEl) fxStatCardEl.classList.toggle('hidden',!showFxHome);if (dLimCardEl) dLimCardEl.classList.toggle('col-span-2',!showFxHome);const fxBadgeEl = document.getElementById('home-fx-card-badge');if (fxBadgeEl) fxBadgeEl.textContent = fxState.cards.length > 1 ? `${fxState.cards.length} Kart` : 'Kart';const now = new Date();const lastDayOfMonth = new Date(now.getFullYear(),now.getMonth() + 1,0).getDate();const daysLeft = Math.max(1,(lastDayOfMonth - now.getDate()) + 1);document.getElementById('days-left-badge').textContent = `${daysLeft}g`;const dSub = document.getElementById('daily-safe-limit-sub');const _fmtDaily = (v) => `${formatCurrency(v)}<span class="text-[11px] font-bold text-slate-400 ml-0.5">/gün</span>`;if (incomeOn) {const totalSpendablePower = Math.max(0,net + totalCardsRemainingTry);if (accounts.length === 0 && totalSpendablePower <= 0 && monthlyBudgetLimit > 0) {const remBudget = Math.max(0,monthlyBudgetLimit - expense);document.getElementById('daily-safe-limit').innerHTML = _fmtDaily(remBudget / daysLeft);if (dSub) dSub.textContent = 'Bütçeye göre kalan';} else {const dailySafe = totalSpendablePower / daysLeft;document.getElementById('daily-safe-limit').innerHTML = _fmtDaily(dailySafe);if (dSub) dSub.textContent = showFxHome ? 'Hesaplar + Kart' : (accounts.length > 0 ? 'Tüm hesaplar' : 'Genel bakiye');}} else if (monthlyBudgetLimit > 0) {const remBudget = Math.max(0,monthlyBudgetLimit - expense);document.getElementById('daily-safe-limit').innerHTML = _fmtDaily(remBudget / daysLeft);if (dSub) dSub.textContent = 'Bütçeye göre kalan';} else if (isFeatureEnabled('fxcard') && totalCardsRemainingTry > 0) {document.getElementById('daily-safe-limit').innerHTML = _fmtDaily(totalCardsRemainingTry / daysLeft);if (dSub) dSub.textContent = 'Yurt dışı kart bakiyesi';} else {document.getElementById('daily-safe-limit').innerHTML = _fmtDaily(heroDailyAvg);if (dSub) dSub.textContent = 'Bu ay günlük ort.';}
+let income = 0,expense = 0,monthExpCount = 0;const monthExpDays = new Set();monthTransactions(curMonthKey).forEach(t => {if (t.type === 'income') income += Number(t.amount || 0);else if (t.type === 'expense') {const ownAmt = getOwnExpenseAmount(t);if (ownAmt > 0) {expense += ownAmt;monthExpCount++;if (t.date) monthExpDays.add(t.date);}}});const heroDailyAvg = monthExpCount > 0 ? (expense / Math.max(monthExpDays.size,1)) : 0;const net = accounts.length > 0 ? accounts.reduce((sum,a) => sum + getAccountBalanceTry(a),0) : transactions.reduce((sum,t) => t.type === 'income' ? sum + Number(t.amount || 0) : (t.type === 'expense' ? sum - Number(t.amount || 0) : sum),0);const cashAcc = accounts.find(a => a.id === 'cash-try') || accounts[0];const pocketCash = cashAcc ? getAccountBalanceTry(cashAcc) : 0;const netBalanceEl = document.getElementById('net-balance');const heroDotEl = document.getElementById('hero-title-dot');const heroTitleEl = document.getElementById('hero-title-text');if (incomeOn) {if (heroDotEl) heroDotEl.className = 'cio-hero-dot w-2 h-2 rounded-full shrink-0';if (heroTitleEl) heroTitleEl.textContent = 'Toplam Net Varlık';netBalanceEl.textContent = formatCurrency(net);netBalanceEl.classList.toggle('text-rose-500',net < 0);} else {if (heroDotEl) heroDotEl.className = 'cio-hero-dot w-2 h-2 rounded-full shrink-0';if (heroTitleEl) heroTitleEl.textContent = 'Bu Ay Toplam Harcama';netBalanceEl.textContent = formatCurrency(expense);netBalanceEl.classList.remove('text-rose-500');}
+renderHeroAccountsList();const totalCardsRemainingUsd = fxState.cards.reduce((totalUsd,card) => totalUsd + getCardStats(card).remainingUsd,0);const totalCardsRemainingTry = totalCardsRemainingUsd * fxState.usdRate;const showFxHome = isFeatureEnabled('fxcard') && Array.isArray(fxState.cards) && fxState.cards.length > 0;const now = new Date();const lastDayOfMonth = new Date(now.getFullYear(),now.getMonth() + 1,0).getDate();const daysLeft = Math.max(1,(lastDayOfMonth - now.getDate()) + 1);const remainingBudgetTry = (Number(monthlyBudgetLimit) || 0) - expense;let dailySafeLimit = 0;let dailySafeSub = 'Bütçeye göre kalan';if (incomeOn) {const totalSpendablePower = Math.max(0,net + totalCardsRemainingTry);if (accounts.length === 0 && totalSpendablePower <= 0 && monthlyBudgetLimit > 0) {dailySafeLimit = Math.max(0,remainingBudgetTry) / daysLeft;dailySafeSub = 'Bütçeye göre kalan';} else {dailySafeLimit = totalSpendablePower / daysLeft;dailySafeSub = showFxHome ? 'Hesaplar + Kart' : (accounts.length > 0 ? 'Tüm hesaplar' : 'Genel bakiye');}} else if (monthlyBudgetLimit > 0) {dailySafeLimit = Math.max(0,remainingBudgetTry) / daysLeft;dailySafeSub = 'Bütçeye göre kalan';} else if (isFeatureEnabled('fxcard') && totalCardsRemainingTry > 0) {dailySafeLimit = totalCardsRemainingTry / daysLeft;dailySafeSub = 'Yurt dışı kart bakiyesi';} else {dailySafeLimit = heroDailyAvg;dailySafeSub = 'Bu ay günlük ort.';}if (typeof renderHeroSlots === 'function') renderHeroSlots({monthExpense: expense,daysLeft,remainingBudgetTry,dailySafeLimit,dailySafeSub,totalCardsRemainingUsd,totalCardsRemainingTry});
 const monthExpense = expense;const rawPct = monthlyBudgetLimit > 0 ? Math.round((monthExpense / monthlyBudgetLimit) * 100) : 0;const pct = Math.min(rawPct,100);document.getElementById('budget-percent').textContent = `%${rawPct}`;document.getElementById('budget-spent-text').textContent = `Bu ay: ${formatCurrency(monthExpense)}`;document.getElementById('budget-limit-text').textContent = `Hedef: ${formatCurrency(monthlyBudgetLimit)}`;const bar = document.getElementById('budget-bar');bar.style.width = `${pct}%`;bar.className = rawPct >= 90 ? "bg-rose-500 h-1.5 rounded-full transition-all" : (rawPct >= 75 ? "bg-amber-500 h-1.5 rounded-full transition-all" : "bg-emerald-500 h-1.5 rounded-full transition-all");document.getElementById('budget-alert').classList.toggle('hidden',rawPct < 100);document.getElementById('budget-alert').textContent = rawPct >= 100 ? 'Aylık harcama limitini aştın.' : '';renderUpcomingSubscriptionsBanner();renderTodayRemindersBanner();renderHomePlannerOverview();renderHomeTransfers();renderRecentTransactions();renderDebts();updateSettingsSummaryBadges();const settingsSheetOpen = !document.getElementById('settings-sheet-backdrop')?.classList.contains('hidden');if (currentTabName === 'transactions') renderTransactions();else if (currentTabName === 'fxcard') renderCardHistory();else if (currentTabName === 'stats') {updateStatsAndChart();if (statsActiveSubView === 'life') updateLifeStatsAndChart();}
 if (currentTabName === 'settings' || settingsSheetOpen) {renderRecurringSettings();renderSettingsCardsList();renderAccounts();renderSavingsGoals();renderRecurringPlans();populateCategoryBudgetSelect();renderCategoryBudgets();}}
 function renderRecentTransactions() {const container = document.getElementById('recent-transactions-list');const incOnRec = typeof isFeatureEnabled === 'function' ? isFeatureEnabled('income') : true;const trfOnRec = typeof isFeatureEnabled === 'function' ? isFeatureEnabled('transfer') : true;const recent = [...transactions].filter(t => (incOnRec || t.type !== 'income') && (trfOnRec || t.type !== 'transfer')).sort((a,b) => (b.date || '').localeCompare(a.date || '')).slice(0,3);if (recent.length === 0) {container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Henüz işlem eklenmedi. Alt ortadaki <strong>+</strong> butonundan ilk işlemini ekleyebilirsin.</p>`;return;}
@@ -651,7 +651,7 @@ container.innerHTML = recent.map(tx => {const disp = getTxDisplayParts(tx);const
 <div class="flex items-center gap-2.5 min-w-0">
 <div class="w-8 h-8 rounded-xl flex items-center justify-center text-[11px] shrink-0" style="background:${vis.color}1a;color:${vis.color}"><i class="fa-solid ${vis.icon}"></i></div>
 <div class="min-w-0">
-<p class="text-[11.5px] font-bold text-slate-900 truncate leading-snug">${escHtml(disp.title)}</p>
+<div class="flex items-center gap-1"><p class="text-[11.5px] font-bold text-slate-900 truncate leading-snug">${escHtml(disp.title)}</p>${tx.hasLocalReceipt ? `<button type="button" onclick="event.stopPropagation();openLocalReceiptLightbox(${tx.id})" title="Fiş Fotoğrafını Gör" class="cio-local-rcp-btn w-5 h-5 rounded-md bg-sky-50 text-sky-600 inline-flex items-center justify-center shrink-0 active:scale-90 transition"><i class="fa-solid fa-receipt text-[9.5px]"></i></button>` : ''}</div>
 <p class="text-[10px] text-slate-400 font-medium truncate">${escHtml(disp.subPrefix)} • ${escHtml((() => {if (!isTrf) {const lbl = formatTxPaymentLabel(tx);if (lbl) return lbl;}const ds = String(tx.date || '');if (ds === getTodayOffset(0)) return 'Bugün';if (ds === getTodayOffset(-1)) return 'Dün';const p = ds.split('-').map(Number);const ms = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];return (p.length === 3 && p[1] >= 1 && p[1] <= 12) ? `${p[2]} ${ms[p[1] - 1]}` : ds;})())}</p>
 </div>
 </div>
@@ -667,6 +667,7 @@ listEl.innerHTML = filtered.map(tx => {const disp = getTxDisplayParts(tx);const 
 <div class="min-w-0">
 <div class="flex items-center gap-1">
 <p class="text-[11.5px] font-bold text-slate-900 truncate leading-snug">${escHtml(disp.title)}</p>
+${tx.hasLocalReceipt ? `<button type="button" onclick="event.stopPropagation();openLocalReceiptLightbox(${tx.id})" title="Fiş Fotoğrafını Gör" class="cio-local-rcp-btn w-5 h-5 rounded-md bg-sky-50 text-sky-600 inline-flex items-center justify-center shrink-0 active:scale-90 transition"><i class="fa-solid fa-receipt text-[9.5px]"></i></button>` : ''}
 ${tx.recurring ? '<i class="fa-solid fa-repeat text-[9px] text-violet-500 shrink-0" title="Düzenli"></i>' : ''}
 ${tx.sharedToGroup ? '<i class="fa-solid fa-user-group text-[9px] text-sky-500 shrink-0" title="Ortak Alan"></i>' : ''}
 </div>
@@ -1257,7 +1258,7 @@ function openIbanModal() {closeSharedSubview();const me = (sharedState.members |
 function closeIbanModal() {document.getElementById('shared-iban-backdrop').classList.add('hidden');}
 async function saveMyMemberIban() {const bank = (document.getElementById('iban-bank-input').value || '').trim();const iban = (document.getElementById('iban-number-input').value || '').trim();try {const client = getSharedClient();await ensureSharedAuth();const {error} = await client.rpc('update_my_member_iban',{p_group_id: sharedState.groupId,p_bank_name: bank,p_iban: iban});if (error) throw error;closeIbanModal();await refreshSharedData();showToast('IBAN bilgin kaydedildi');} catch (err) {showToast(sharedErrText(err));}}
 function getMemberByUserId(userId) {return (sharedState.members || []).find(m => m.user_id === userId) || null;}
-async function shareExpenseToGroup(tx,entries) {const client = getSharedClient();if (!client || !sharedState.groupId) throw new Error('Ortak alan yok');await ensureSharedAuth();const base = 'tx-' + tx.id;await client.from('shared_records').delete().eq('group_id',sharedState.groupId).eq('created_by',sharedState.userId).like('source_local_id',base + '-d%');const existingRec = (sharedState.records || []).find(r => r && r.group_id === sharedState.groupId && r.created_by === sharedState.userId && r.source_local_id === base);const prevPayload = (existingRec && existingRec.payload && typeof existingRec.payload === 'object') ? existingRec.payload : {};const splitCount = entries && entries.length ? entries.length + 1 : 0;const payloadObj = {...prevPayload,account: tx.paymentMethod || '',originalAmount: tx.originalAmount,currency: tx.currency,split_count: splitCount};delete payloadObj.adjustments;if (pendingTxReceiptDataUrl) payloadObj.receipt_img = pendingTxReceiptDataUrl;const row = {group_id: sharedState.groupId,created_by: sharedState.userId,source_local_id: base,record_type: 'expense',title: tx.title,amount: Number(tx.amount) || 0,currency: 'TRY',category: tx.category || null,record_date: tx.date,owner_name: sharedState.displayName || 'Üye',payload: payloadObj};const {error} = await client.from('shared_records').upsert([row],{onConflict: 'group_id,created_by,source_local_id'});if (error) throw error;clearTxReceipt();}
+async function shareExpenseToGroup(tx,entries) {const client = getSharedClient();if (!client || !sharedState.groupId) throw new Error('Ortak alan yok');await ensureSharedAuth();const base = 'tx-' + tx.id;await client.from('shared_records').delete().eq('group_id',sharedState.groupId).eq('created_by',sharedState.userId).like('source_local_id',base + '-d%');const existingRec = (sharedState.records || []).find(r => r && r.group_id === sharedState.groupId && r.created_by === sharedState.userId && r.source_local_id === base);const prevPayload = (existingRec && existingRec.payload && typeof existingRec.payload === 'object') ? existingRec.payload : {};const splitCount = entries && entries.length ? entries.length + 1 : 0;const payloadObj = {...prevPayload,account: tx.paymentMethod || '',originalAmount: tx.originalAmount,currency: tx.currency,split_count: splitCount};delete payloadObj.adjustments;if (pendingTxReceiptDataUrl) payloadObj.receipt_img = pendingTxReceiptDataUrl;const row = {group_id: sharedState.groupId,created_by: sharedState.userId,source_local_id: base,record_type: 'expense',title: tx.title,amount: Number(tx.amount) || 0,currency: 'TRY',category: tx.category || null,record_date: tx.date,owner_name: sharedState.displayName || 'Üye',payload: payloadObj};const {error} = await client.from('shared_records').upsert([row],{onConflict: 'group_id,created_by,source_local_id'});if (error) throw error;clearTxReceipt(true);}
 async function syncPersonalDebtsRemote(tx,memberSplits,isPrivate = false) {const client = getSharedClient();if (!client || !sharedState.groupId) return;await ensureSharedAuth();const srcPrefix = isPrivate ? 'priv-tx-' : 'tx-';const params = {p_expense_source: srcPrefix + tx.id,p_title: tx.title,p_category: tx.category || null,p_expense_date: tx.date,p_splits: (memberSplits || []).map(en => ({debtor_id: en.debtorId,debtor_name: en.person,amount: tx.splitsCurrency === 'TRY' ? Math.round(Number(en.amount || 0) * 100) / 100 : convertSplitAmountToTry(en.amount,tx.currency,tx.exchangeRate)})),p_group_id: sharedState.groupId};let res = await client.rpc('sync_personal_debts',params);if (res.error && /function .* does not exist/i.test(res.error.message || '')) {delete params.p_group_id;res = await client.rpc('sync_personal_debts',params);}
 if (res.error) throw res.error;}
 async function cancelPersonalDebtsRemote(txId,isPrivate = false) {const client = getSharedClient();if (!client || !sharedState.userId) return;await client.rpc('cancel_personal_debts',{p_expense_source: (isPrivate ? 'priv-tx-' : 'tx-') + txId});if (isPrivate) {await client.rpc('cancel_personal_debts',{p_expense_source: 'tx-' + txId}).catch(() => {});}}
@@ -2407,7 +2408,7 @@ if (typeof appLang !== 'undefined' && appLang !== 'tr' && typeof applyAppLanguag
 ['pageshow','orientationchange'].forEach(ev => window.addEventListener(ev,() => {resetPageScroll(true);setTimeout(() => resetPageScroll(true),180);setTimeout(() => resetPageScroll(true),420);}));window.addEventListener('resize',() => {if (!isUserTypingInInput()) {resetPageScroll();}});if (window.visualViewport) {window.visualViewport.addEventListener('resize',() => {if (document.documentElement.classList.contains('android-device') || document.documentElement.classList.contains('non-ios-touch')) {syncAppViewportHeight();}
 if (!isUserTypingInInput()) {resetPageScroll();setTimeout(resetPageScroll,160);}});window.visualViewport.addEventListener('scroll',() => {if (!isUserTypingInInput() && (window.visualViewport.offsetTop > 0 || window.scrollY > 0)) {resetPageScroll();}});}
 document.addEventListener('visibilitychange',() => {if (!document.hidden && !isUserTypingInInput()) {if (_lastRenderedMonthKey && _lastRenderedMonthKey !== getCurrentMonthKey()) {updateUI();}
-resetPageScroll(true);setTimeout(() => resetPageScroll(true),200);}});document.addEventListener('focusout',() => {setTimeout(() => {if (!isUserTypingInInput()) {resetPageScroll(true);flushDeferredUpdatesAfterTyping();}},140);setTimeout(() => {if (!isUserTypingInInput()) resetPageScroll(true);},360);setTimeout(() => {if (!isUserTypingInInput()) resetPageScroll(true);},620);});syncAppViewportHeight();const HOME_LAYOUT_STORAGE_KEY = 'cuzdanim_home_layout_v2';const HOME_WIDGET_DEFS = [{id: 'hero',label: 'Toplam Net Varlık',desc: 'Ana bakiye, giriş/çıkış ve hesap özeti',icon: 'fa-wallet',color: '#10b981'},{id: 'quick-stats',label: 'Kart & Günlük Limit',desc: 'Yurt dışı kart bakiyesi ve tüm hesaplara göre günlük limit',icon: 'fa-credit-card',color: '#0ea5e9'},{id: 'shared-shopping',label: 'Ortak Alışveriş Listesi',desc: 'Liste doluysa Özet ekranında görünür, boşsa gizlenir',icon: 'fa-cart-shopping',color: '#0284c7'},{id: 'planner-today',label: 'Bugünün Planı & Spor',desc: 'Günlük görevler, spor durumu ve aktif hedef özeti',icon: 'fa-calendar-check',color: '#0284c7'},{id: 'debts',label: 'Borç & Alacak Defteri',desc: 'Kişi bazlı açık hesaplar ve ortak borçlar',icon: 'fa-handshake-simple',color: '#f59e0b'},{id: 'shopping',label: 'Alışveriş Listesi',desc: 'Listen doluysa Özet ekranında görünür, boşsa gizlenir',icon: 'fa-basket-shopping',color: '#f59e0b'},{id: 'budget',label: 'Aylık Bütçe Kontrolü',desc: 'Aylık harcama hedefi ilerleme çubuğu',icon: 'fa-gauge-high',color: '#059669'},{id: 'recent',label: 'Son Hareketler',desc: 'En son yapılan 3 gelir/gider kaydı',icon: 'fa-clock-rotate-left',color: '#64748b'},{id: 'upcoming-goals',label: 'Birikim & Yaklaşanlar',desc: 'Birikim hedefleri ve yaklaşan planlı ödemeler özeti',icon: 'fa-coins',color: '#0d9488'}];const DEFAULT_HOME_HIDDEN = ['budget','transfers','recent','upcoming-goals'];let homeLayoutState = {v: 2,order: HOME_WIDGET_DEFS.map(w => w.id),hidden: [...DEFAULT_HOME_HIDDEN]};function normalizeHomeLayout(raw) {const validIds = HOME_WIDGET_DEFS.map(w => w.id);if (!raw || typeof raw !== 'object' || Number(raw.v) < 2) {return {v: 2,order: [...validIds],hidden: [...DEFAULT_HOME_HIDDEN]};}
+resetPageScroll(true);setTimeout(() => resetPageScroll(true),200);}});document.addEventListener('focusout',() => {setTimeout(() => {if (!isUserTypingInInput()) {resetPageScroll(true);flushDeferredUpdatesAfterTyping();}},140);setTimeout(() => {if (!isUserTypingInInput()) resetPageScroll(true);},360);setTimeout(() => {if (!isUserTypingInInput()) resetPageScroll(true);},620);});syncAppViewportHeight();const HOME_LAYOUT_STORAGE_KEY = 'cuzdanim_home_layout_v2';const HOME_WIDGET_DEFS = [{id: 'hero',label: 'Toplam Net Varlık',desc: 'Ana bakiye, giriş/çıkış ve hesap özeti',icon: 'fa-wallet',color: '#10b981'},{id: 'shared-shopping',label: 'Ortak Alışveriş Listesi',desc: 'Liste doluysa Özet ekranında görünür, boşsa gizlenir',icon: 'fa-cart-shopping',color: '#0284c7'},{id: 'planner-today',label: 'Bugünün Planı & Spor',desc: 'Günlük görevler, spor durumu ve aktif hedef özeti',icon: 'fa-calendar-check',color: '#0284c7'},{id: 'debts',label: 'Borç & Alacak Defteri',desc: 'Kişi bazlı açık hesaplar ve ortak borçlar',icon: 'fa-handshake-simple',color: '#f59e0b'},{id: 'shopping',label: 'Alışveriş Listesi',desc: 'Listen doluysa Özet ekranında görünür, boşsa gizlenir',icon: 'fa-basket-shopping',color: '#f59e0b'},{id: 'budget',label: 'Aylık Bütçe Kontrolü',desc: 'Aylık harcama hedefi ilerleme çubuğu',icon: 'fa-gauge-high',color: '#059669'},{id: 'recent',label: 'Son Hareketler',desc: 'En son yapılan 3 gelir/gider kaydı',icon: 'fa-clock-rotate-left',color: '#64748b'},{id: 'upcoming-goals',label: 'Birikim & Yaklaşanlar',desc: 'Birikim hedefleri ve yaklaşan planlı ödemeler özeti',icon: 'fa-coins',color: '#0d9488'}];const DEFAULT_HOME_HIDDEN = ['budget','transfers','recent','upcoming-goals'];let homeLayoutState = {v: 2,order: HOME_WIDGET_DEFS.map(w => w.id),hidden: [...DEFAULT_HOME_HIDDEN]};function normalizeHomeLayout(raw) {const validIds = HOME_WIDGET_DEFS.map(w => w.id);if (!raw || typeof raw !== 'object' || Number(raw.v) < 2) {return {v: 2,order: [...validIds],hidden: [...DEFAULT_HOME_HIDDEN]};}
 const incomingOrder = Array.isArray(raw.order) ? raw.order : [];const cleanedOrder = [];incomingOrder.forEach(id => {if (validIds.includes(id) && !cleanedOrder.includes(id)) cleanedOrder.push(id);});validIds.forEach(id => {if (!cleanedOrder.includes(id)) cleanedOrder.push(id);});const incomingHidden = Array.isArray(raw.hidden) ? raw.hidden : [];let cleanedHidden = incomingHidden.filter(id => validIds.includes(id));if (cleanedHidden.length >= validIds.length) cleanedHidden = [...DEFAULT_HOME_HIDDEN];return {v: 2,order: cleanedOrder,hidden: cleanedHidden};}
 function saveHomeLayoutLocal() {homeLayoutState.v = 2;try {localStorage.setItem(HOME_LAYOUT_STORAGE_KEY,JSON.stringify(homeLayoutState));} catch (e) {}}
 function restoreHomeLayout() {try {const saved = JSON.parse(localStorage.getItem(HOME_LAYOUT_STORAGE_KEY) || 'null');if (saved) homeLayoutState = normalizeHomeLayout(saved);} catch (e) {}
@@ -2422,7 +2423,7 @@ function moveHomeWidget(widgetId,dir) {const idx = homeLayoutState.order.indexOf
 function toggleHomeWidgetVisibility(widgetId) {const hiddenSet = new Set(homeLayoutState.hidden);if (hiddenSet.has(widgetId)) {hiddenSet.delete(widgetId);} else {const visibleCount = HOME_WIDGET_DEFS.length - hiddenSet.size;if (visibleCount <= 1) {showToast('Özet ekranında en az 1 kart görünür kalmalı');return;}
 hiddenSet.add(widgetId);}
 homeLayoutState.hidden = [...hiddenSet];applyHomeLayoutToDOM();renderHomeLayoutList();saveHomeLayoutLocal();triggerCloudSave();}
-function resetHomeLayoutDefault() {homeLayoutState = {v: 2,order: HOME_WIDGET_DEFS.map(w => w.id),hidden: [...DEFAULT_HOME_HIDDEN]};applyHomeLayoutToDOM();renderHomeLayoutList();saveHomeLayoutLocal();triggerCloudSave();showToast('Özet sırası varsayılana sıfırlandı');}
+function resetHomeLayoutDefault() {homeLayoutState = {v: 2,order: HOME_WIDGET_DEFS.map(w => w.id),hidden: [...DEFAULT_HOME_HIDDEN]};heroSlotsState = {left: 'auto',right: 'daily_limit'};try {localStorage.setItem(HERO_SLOTS_STORAGE_KEY,JSON.stringify(heroSlotsState));} catch (e) {}if (typeof renderHeroSlots === 'function') renderHeroSlots();applyHomeLayoutToDOM();renderHomeLayoutList();saveHomeLayoutLocal();triggerCloudSave();showToast('Özet sırası varsayılana sıfırlandı');}
 function renderHomeLayoutList() {const listEl = document.getElementById('home-layout-list');if (!listEl) return;const hiddenSet = new Set(homeLayoutState.hidden);const total = homeLayoutState.order.length;const visibleOrder = homeLayoutState.order.filter(id => !(id === 'planner-today' && !isFeatureEnabled('planner') && !isFeatureEnabled('sport')));listEl.innerHTML = visibleOrder.map((id,idx) => {const baseDef = HOME_WIDGET_DEFS.find(w => w.id === id);if (!baseDef) return '';const def = (id === 'hero' && typeof isFeatureEnabled === 'function' && !isFeatureEnabled('income'))
 ? {...baseDef,label: 'Bu Ay Toplam Harcama',desc: 'Bu ayki toplam gider, işlem sayısı ve hesap bazlı harcama'}
 : baseDef;const isHidden = hiddenSet.has(id);const isFirst = idx === 0;const isLast = idx === total - 1;return `
@@ -2457,7 +2458,7 @@ function syncHomeLayoutOrderFromListDOM() {const listEl = document.getElementByI
 const VAULT_ID_KEY = 'cuzdanim_device_vault_id';const LEGACY_STORAGE_KEY = 'cuzdanim_pwa_data_v1';function ensureDeviceVaultId() {try {let id = localStorage.getItem(VAULT_ID_KEY);if (!id) {id = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : 'vlt-' + Date.now() + '-' + Math.random().toString(36).slice(2,10);localStorage.setItem(VAULT_ID_KEY,id);}
 deviceVaultId = id;return id;} catch (e) {deviceVaultId = 'local-only';return deviceVaultId;}}
 function getIsolatedStorageKey() {return `cuzdanim_vault_${ensureDeviceVaultId()}`;}
-function getWalletState() {return {vaultId: deviceVaultId,walletOwnerName,transactions,monthlyBudgetLimit,fxState,debts,savingsGoals,categoryBudgets,accounts,deletedAccounts,smartQuickLexicon,recurringPlans,primaryAccountId,homeLayout: homeLayoutState,sharedLayout: sharedLayoutState,appFeatures: appFeaturesState,personalShoppingList,plannerState: getSerializablePlannerState(),appLang,customExpenseCategories: categories.expense.filter(c => c.id.startsWith('custom_')),customIncomeCategories: categories.income.filter(c => c.id.startsWith('custom_')),sharedGroupArchives: typeof getCloudSafeSharedGroupArchives === 'function' ? getCloudSafeSharedGroupArchives() : [],syncedPersonalDebtIds: Array.isArray(syncedPersonalDebtIds) ? syncedPersonalDebtIds.slice(-600) : [],pdSyncInitialized: !!pdSyncInitialized,onboardingCompleted: isOnboardingCompleted(),savedAt: new Date().toISOString()};}
+function getWalletState() {return {vaultId: deviceVaultId,walletOwnerName,transactions,monthlyBudgetLimit,fxState,debts,savingsGoals,categoryBudgets,accounts,deletedAccounts,recurringPlans,primaryAccountId,homeLayout: homeLayoutState,heroSlots: heroSlotsState,sharedLayout: sharedLayoutState,appFeatures: appFeaturesState,personalShoppingList,plannerState: getSerializablePlannerState(),appLang,customExpenseCategories: categories.expense.filter(c => c.id.startsWith('custom_')),customIncomeCategories: categories.income.filter(c => c.id.startsWith('custom_')),sharedGroupArchives: typeof getCloudSafeSharedGroupArchives === 'function' ? getCloudSafeSharedGroupArchives() : [],syncedPersonalDebtIds: Array.isArray(syncedPersonalDebtIds) ? syncedPersonalDebtIds.slice(-600) : [],pdSyncInitialized: !!pdSyncInitialized,onboardingCompleted: isOnboardingCompleted(),savedAt: new Date().toISOString()};}
 const CLOUD_AUTH_KEY = 'cuzdanim_cloud_auth_v1';const CLOUD_DIRTY_KEY = 'cuzdanim_cloud_dirty_v1';const CLOUD_LOCAL_TS_KEY = 'cuzdanim_local_updated_at_v1';const CLOUD_BANNER_DISMISS_KEY = 'cuzdanim_cloud_banner_dismiss_v1';const IDB_NAME = 'cuzdanim_mirror_db_v1';const IDB_STORE = 'kv';let _cloudPushTimer = null;let _cloudPushing = false;let _cloudInitialSyncDone = false;let _cloudLastSyncedAt = null;let _suppressCloudPush = false;const PERSONAL_CLOUD_SQL_SNIPPET = `-- Cüzdanım v40: Kişisel Bulut + Güvenlik Sertleştirme SQL
 drop function if exists public.claim_shared_identity(uuid, text[]);
 create table if not exists public.personal_wallet_vaults (
@@ -2930,15 +2931,15 @@ if (!_localSaveDirty) return;_localSaveDirty = false;try {const nowIso = new Dat
 function triggerCloudSave(immediate = false) {_localSaveDirty = true;if (immediate) {flushLocalWalletSave();} else {if (_localSaveTimer) clearTimeout(_localSaveTimer);_localSaveTimer = setTimeout(flushLocalWalletSave,280);}
 scheduleCloudPush();updateCloudSyncUI();}
 window.addEventListener('pagehide',flushLocalWalletSave);window.addEventListener('beforeunload',flushLocalWalletSave);document.addEventListener('visibilitychange',() => {if (document.hidden) flushLocalWalletSave();});
-function restoreWalletState() {try {const isolatedKey = getIsolatedStorageKey();const raw = localStorage.getItem(isolatedKey) || localStorage.getItem(LEGACY_STORAGE_KEY);if (!raw) return false;const data = JSON.parse(raw);if (!data || typeof data !== 'object') return false;if (typeof data.walletOwnerName === 'string' && data.walletOwnerName.trim()) walletOwnerName = data.walletOwnerName.trim();if (Array.isArray(data.transactions)) transactions = data.transactions;if (typeof data.monthlyBudgetLimit === 'number') monthlyBudgetLimit = data.monthlyBudgetLimit;if (data.fxState && Array.isArray(data.fxState.cards)) fxState = data.fxState;if (Array.isArray(data.debts)) debts = data.debts;savingsGoals = Array.isArray(data.savingsGoals) ? data.savingsGoals : [];categoryBudgets = data.categoryBudgets && typeof data.categoryBudgets === 'object' ? data.categoryBudgets : {};if (Array.isArray(data.accounts)) accounts = data.accounts;if (Array.isArray(data.deletedAccounts)) deletedAccounts = data.deletedAccounts;if (data.smartQuickLexicon && typeof data.smartQuickLexicon === 'object') {smartQuickLexicon = {...smartQuickLexicon,...data.smartQuickLexicon};saveSmartQuickLexiconLocal();}recurringPlans = Array.isArray(data.recurringPlans) ? data.recurringPlans : [];if (typeof data.primaryAccountId === 'string') primaryAccountId = data.primaryAccountId;if (Array.isArray(data.syncedPersonalDebtIds)) syncedPersonalDebtIds = [...new Set(data.syncedPersonalDebtIds.map(String))];if (typeof data.pdSyncInitialized === 'boolean') pdSyncInitialized = data.pdSyncInitialized;if (data.onboardingCompleted === true) markOnboardingCompleted();if (data.appFeatures && typeof data.appFeatures === 'object') {appFeaturesState = normalizeAppFeatures(data.appFeatures);saveAppFeaturesLocal();}
+function restoreWalletState() {try {const isolatedKey = getIsolatedStorageKey();const raw = localStorage.getItem(isolatedKey) || localStorage.getItem(LEGACY_STORAGE_KEY);if (!raw) return false;const data = JSON.parse(raw);if (!data || typeof data !== 'object') return false;if (typeof data.walletOwnerName === 'string' && data.walletOwnerName.trim()) walletOwnerName = data.walletOwnerName.trim();if (Array.isArray(data.transactions)) transactions = data.transactions;if (typeof data.monthlyBudgetLimit === 'number') monthlyBudgetLimit = data.monthlyBudgetLimit;if (data.fxState && Array.isArray(data.fxState.cards)) fxState = data.fxState;if (Array.isArray(data.debts)) debts = data.debts;savingsGoals = Array.isArray(data.savingsGoals) ? data.savingsGoals : [];categoryBudgets = data.categoryBudgets && typeof data.categoryBudgets === 'object' ? data.categoryBudgets : {};if (Array.isArray(data.accounts)) accounts = data.accounts;if (Array.isArray(data.deletedAccounts)) deletedAccounts = data.deletedAccounts;recurringPlans = Array.isArray(data.recurringPlans) ? data.recurringPlans : [];if (typeof data.primaryAccountId === 'string') primaryAccountId = data.primaryAccountId;if (Array.isArray(data.syncedPersonalDebtIds)) syncedPersonalDebtIds = [...new Set(data.syncedPersonalDebtIds.map(String))];if (typeof data.pdSyncInitialized === 'boolean') pdSyncInitialized = data.pdSyncInitialized;if (data.onboardingCompleted === true) markOnboardingCompleted();if (data.appFeatures && typeof data.appFeatures === 'object') {appFeaturesState = normalizeAppFeatures(data.appFeatures);saveAppFeaturesLocal();}
 if (Array.isArray(data.personalShoppingList)) {personalShoppingList = normalizePersonalShoppingList(data.personalShoppingList);savePersonalShoppingLocal();}
-if (data.homeLayout && typeof data.homeLayout === 'object') {homeLayoutState = normalizeHomeLayout(data.homeLayout);saveHomeLayoutLocal();}
+if (data.homeLayout && typeof data.homeLayout === 'object') {homeLayoutState = normalizeHomeLayout(data.homeLayout);saveHomeLayoutLocal();}if (data.heroSlots && typeof data.heroSlots === 'object') {heroSlotsState = {left: String(data.heroSlots.left || 'auto'),right: String(data.heroSlots.right || 'daily_limit')};try {localStorage.setItem(HERO_SLOTS_STORAGE_KEY,JSON.stringify(heroSlotsState));} catch (e) {}if (typeof renderHeroSlots === 'function') renderHeroSlots();}
 if (data.sharedLayout && typeof data.sharedLayout === 'object') {sharedLayoutState = normalizeSharedLayout(data.sharedLayout);saveSharedLayoutLocal();}
 if (data.plannerState && typeof data.plannerState === 'object') {applyPlannerData(data.plannerState);}
 if (data.appLang && ['tr','en','ru'].includes(data.appLang)) {appLang = data.appLang;try {localStorage.setItem(APP_LANG_KEY,appLang);} catch (e) {}}
 if (Array.isArray(data.customExpenseCategories)) categories.expense = categories.expense.filter(c => !c.id.startsWith('custom_')).concat(data.customExpenseCategories);if (Array.isArray(data.customIncomeCategories)) categories.income = categories.income.filter(c => !c.id.startsWith('custom_')).concat(data.customIncomeCategories);return true;} catch (error) {console.error('Kayıtlı veriler okunamadı:',error);return false;}}
 const APP_LANG_KEY = 'cuzdanim_lang_v1';let appLang = 'tr';let i18nObserver = null;let i18nRaf = null;let i18nApplying = false;const I18N_LOADED = {en: null,ru: null};const _i18nPromises = {};
-function loadI18nBundle(lang) {if (lang !== 'en' && lang !== 'ru') return Promise.resolve(null);if (I18N_LOADED[lang]) return Promise.resolve(I18N_LOADED[lang]);if (_i18nPromises[lang]) return _i18nPromises[lang];_i18nPromises[lang] = fetch('./i18n-' + lang + '.json?v=5.7').then(r => {if (!r.ok) throw new Error('i18n');return r.json();}).then(d => {const compiled = {exact: (d && d.exact) || {},patterns: Array.isArray(d && d.patterns) ? d.patterns.map(p => [new RegExp(p[0],p[1] || ''),p[2]]) : []};I18N_LOADED[lang] = compiled;return compiled;}).catch(() => null);return _i18nPromises[lang];}
+function loadI18nBundle(lang) {if (lang !== 'en' && lang !== 'ru') return Promise.resolve(null);if (I18N_LOADED[lang]) return Promise.resolve(I18N_LOADED[lang]);if (_i18nPromises[lang]) return _i18nPromises[lang];_i18nPromises[lang] = fetch('./i18n-' + lang + '.json?v=5.8').then(r => {if (!r.ok) throw new Error('i18n');return r.json();}).then(d => {const compiled = {exact: (d && d.exact) || {},patterns: Array.isArray(d && d.patterns) ? d.patterns.map(p => [new RegExp(p[0],p[1] || ''),p[2]]) : []};I18N_LOADED[lang] = compiled;return compiled;}).catch(() => null);return _i18nPromises[lang];}
 function translateText(raw) {if (appLang === 'tr' || !raw) return raw;const bundle = I18N_LOADED[appLang];if (!bundle) return raw;const trimmed = raw.trim();if (!trimmed) return raw;const lead = raw.slice(0,raw.indexOf(trimmed));const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length);if (bundle.exact[trimmed]) {return lead + bundle.exact[trimmed] + trail;}
 for (let i = 0;i < bundle.patterns.length;i++) {const [rx,repl] = bundle.patterns[i];const m = trimmed.match(rx);if (m) {let replaced = repl;for (let g = 1;g < m.length;g++) {let val = m[g] == null ? '' : m[g];if (val && bundle.exact[val]) val = bundle.exact[val];replaced = replaced.replace(new RegExp('\\$' + g,'g'),() => val);}
 return lead + replaced + trail;}}
@@ -2960,7 +2961,7 @@ const finish = () => {updateUI();if (currentTabName === 'shared') renderSharedSp
 if (currentTabName === 'fxcard') updateFxCardUI();applyAppLanguage();syncI18nObserver();triggerCloudSave();const confirmMsgs = {tr: 'Dil: Türkçe',en: 'Language: English',ru: 'Язык: Русский'};showToast(confirmMsgs[lang]);};if (lang === 'tr' || I18N_LOADED[lang]) {finish();} else {updateLangButtonsUI();loadI18nBundle(lang).then(() => finish());}}
 function restoreAppLanguage() {try {const saved = localStorage.getItem(APP_LANG_KEY);if (saved && ['tr','en','ru'].includes(saved)) appLang = saved;} catch (e) {}
 updateLangButtonsUI();syncI18nObserver();if (appLang !== 'tr') {loadI18nBundle(appLang).then(b => {if (b && appLang !== 'tr') applyAppLanguage();});}}
-function initBottomSheetSwipeDismiss() {const sheets = [['add-sheet-backdrop',closeAddSheet],['fx-settings-backdrop',closeFxCardSettings],['bank-fee-backdrop',closeBankFeeModal],['shared-pay-backdrop',closeSharedPayModal],['shared-iban-backdrop',closeIbanModal],['shared-edit-backdrop',closeSharedEditModal],['shared-share-transfer-backdrop',closeShareTransferModal],['shared-poll-backdrop',closePollModal],['shared-addgroup-backdrop',closeAddGroupModal],['shared-subview-backdrop',closeSharedSubview],['shared-layout-backdrop',closeSharedLayoutModal],['home-layout-backdrop',closeHomeLayoutModal],['nav-layout-backdrop',closeNavLayoutModal],['quick-priv-debt-backdrop',closeQuickPrivateDebtModal],['personal-shopping-backdrop',closePersonalShoppingModal],['planner-tools-backdrop',closePlannerToolsModal],['planner-templates-backdrop',closePlannerTemplatesModal],['planner-archive-backdrop',closePlannerArchiveModal],['sport-pr-backdrop',closeSportPrModal],['settings-sheet-backdrop',closeSettingsSheet],['cloud-sync-backdrop',closeCloudSyncModal],['cloud-pass-backdrop',closeCloudPasswordModal],['cloud-delete-backdrop',closeCloudDeleteModal],['smart-quick-backdrop',closeSmartQuickModal],['stats-detail-backdrop',closeStatsDetailModal],['kaza-tracker-backdrop',closeKazaModal]];function findScrollableParent(target,stopAt) {let el = target;while (el && el !== stopAt) {const style = window.getComputedStyle(el);if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2) {return el;}
+function initBottomSheetSwipeDismiss() {const sheets = [['add-sheet-backdrop',closeAddSheet],['fx-settings-backdrop',closeFxCardSettings],['bank-fee-backdrop',closeBankFeeModal],['shared-pay-backdrop',closeSharedPayModal],['shared-iban-backdrop',closeIbanModal],['shared-edit-backdrop',closeSharedEditModal],['shared-share-transfer-backdrop',closeShareTransferModal],['shared-poll-backdrop',closePollModal],['shared-addgroup-backdrop',closeAddGroupModal],['shared-subview-backdrop',closeSharedSubview],['shared-layout-backdrop',closeSharedLayoutModal],['home-layout-backdrop',closeHomeLayoutModal],['nav-layout-backdrop',closeNavLayoutModal],['quick-priv-debt-backdrop',closeQuickPrivateDebtModal],['personal-shopping-backdrop',closePersonalShoppingModal],['planner-tools-backdrop',closePlannerToolsModal],['planner-templates-backdrop',closePlannerTemplatesModal],['planner-archive-backdrop',closePlannerArchiveModal],['sport-pr-backdrop',closeSportPrModal],['settings-sheet-backdrop',closeSettingsSheet],['cloud-sync-backdrop',closeCloudSyncModal],['cloud-pass-backdrop',closeCloudPasswordModal],['cloud-delete-backdrop',closeCloudDeleteModal],['stats-detail-backdrop',closeStatsDetailModal],['kaza-tracker-backdrop',closeKazaModal]];function findScrollableParent(target,stopAt) {let el = target;while (el && el !== stopAt) {const style = window.getComputedStyle(el);if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2) {return el;}
 el = el.parentElement;}
 return stopAt;}
 sheets.forEach(([id,closeFn]) => {const backdrop = document.getElementById(id);if (!backdrop || typeof closeFn !== 'function') return;const panel = backdrop.firstElementChild;if (!panel) return;if (!backdrop.getAttribute('onclick')) {backdrop.addEventListener('click',(e) => {if (e.target === backdrop) closeFn();});}
@@ -4195,7 +4196,7 @@ function renderFixedNavigationBars() {const dockIds = getEffectiveDockSlots();co
 ? '<span data-planner-badge="1" class="hidden absolute top-0 right-2 min-w-[15px] h-3.5 px-0.5 rounded-full bg-emerald-500 text-slate-950 text-[8.5px] font-extrabold items-center justify-center border border-[#090d16]">0</span>'
 : (id === 'shared'
 ? '<span data-shared-dot="1" class="hidden absolute top-0.5 right-3 w-2 h-2 rounded-full bg-emerald-500 border border-[#090d16]"></span><span data-shared-badge="1" class="hidden absolute top-0 right-2 min-w-[15px] h-3.5 px-0.5 rounded-full bg-amber-400 text-slate-950 text-[8.5px] font-extrabold items-center justify-center border border-[#090d16]">0</span>'
-: '');const domId = id === 'home' ? ' id="nav-home"' : (id === 'fxcard' ? ' id="nav-fxcard"' : (id === 'stats' ? ' id="nav-stats"' : (id === 'transactions' ? ' id="nav-transactions"' : '')));return `<button type="button" onclick="openNavDestination('${id}')"${domId} data-nav-dest="${id}" class="${cls}">${badgeHtml}<i class="fa-solid ${item.icon} text-sm mb-0.5"></i><span class="text-[10px] ${active ? 'font-bold' : 'font-semibold'}">${item.label}</span></button>`;};const leftHtml = dockIds.slice(0,2).map(mkDockBtn).join('');const rightHtml = dockIds.slice(2,4).map(mkDockBtn).join('');const addBtnHtml = `<div class="flex justify-center"><button type="button" onclick="handleDockAddClick(event)" onpointerdown="handleDockAddPointerDown(event)" onpointerup="handleDockAddPointerUp()" onpointerleave="handleDockAddPointerUp()" onpointercancel="handleDockAddPointerUp()" oncontextmenu="return false;" aria-label="Yeni Ekle" title="Dokun: Yeni Ekle • Basılı tut: Akıllı Hızlı Giriş" class="dock-add-btn w-12 h-12 -mt-5 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-300 text-slate-950 shadow-lg shadow-emerald-500/35 flex items-center justify-center transform active:scale-95 transition border-2 border-[#090d16]"><i class="fa-solid fa-plus text-base font-black"></i></button></div>`;dockNav.style.display = 'grid';dockNav.style.gridTemplateColumns = 'repeat(5, minmax(0, 1fr))';dockNav.innerHTML = leftHtml + addBtnHtml + rightHtml;}
+: '');const domId = id === 'home' ? ' id="nav-home"' : (id === 'fxcard' ? ' id="nav-fxcard"' : (id === 'stats' ? ' id="nav-stats"' : (id === 'transactions' ? ' id="nav-transactions"' : '')));return `<button type="button" onclick="openNavDestination('${id}')"${domId} data-nav-dest="${id}" class="${cls}">${badgeHtml}<i class="fa-solid ${item.icon} text-sm mb-0.5"></i><span class="text-[10px] ${active ? 'font-bold' : 'font-semibold'}">${item.label}</span></button>`;};const leftHtml = dockIds.slice(0,2).map(mkDockBtn).join('');const rightHtml = dockIds.slice(2,4).map(mkDockBtn).join('');const addBtnHtml = `<div class="flex justify-center"><button type="button" onclick="openAddSheet()" aria-label="Yeni Ekle" title="Yeni Ekle" class="dock-add-btn w-12 h-12 -mt-5 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-300 text-slate-950 shadow-lg shadow-emerald-500/35 flex items-center justify-center transform active:scale-95 transition border-2 border-[#090d16]"><i class="fa-solid fa-plus text-base font-black"></i></button></div>`;dockNav.style.display = 'grid';dockNav.style.gridTemplateColumns = 'repeat(5, minmax(0, 1fr))';dockNav.innerHTML = leftHtml + addBtnHtml + rightHtml;}
 const hdrRight = document.getElementById('header-right-actions');if (hdrRight) {hdrRight.innerHTML = headerIds.map(id => {const item = NAV_ITEMS_CATALOG.find(x => x.id === id) || NAV_ITEMS_CATALOG[0];const active = isNavDestinationActive(id);const domId = id === 'planner' ? ' id="planner-space-btn"' : (id === 'shared' ? ' id="shared-space-btn"' : (id === 'settings' ? ' id="nav-settings"' : (id === 'sport' ? ' id="sport-only-space-btn"' : '')));const badgeHtml = id === 'planner'
 ? '<span id="planner-btn-badge" data-planner-badge="1" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-0.5 rounded-full bg-emerald-500 text-slate-950 text-[9px] font-extrabold items-center justify-center border-2 border-[#f2f4f7]">0</span>'
 : (id === 'shared'
@@ -4217,7 +4218,7 @@ function setCustomizeModalTab(tab) {if (!['nav','sections','modules','home'].inc
 function resetCurrentCustomizeTab() {if (customizeModalActiveTab === 'nav') {resetNavLayoutDefault();} else if (customizeModalActiveTab === 'sections') {resetMenuSectionsDefault();} else if (customizeModalActiveTab === 'home') {resetHomeLayoutDefault();renderCustomizeModal();} else {['planner','kaza','sport','shared','shopping','fxcard','income','transfer'].forEach(k => {appFeaturesState[k] = true;});saveAppFeaturesLocal();applyAppFeaturesToUI();renderCustomizeModal();triggerCloudSave();showToast('Tüm modüller açıldı');}}
 function renderCustomizeModal() {['nav','sections','modules','home'].forEach(t => {const btn = document.getElementById(`cust-tab-${t}`);if (!btn) return;const act = t === customizeModalActiveTab;btn.className = act
 ? 'py-2 px-1 rounded-xl text-[10px] font-extrabold bg-[#090d16] text-emerald-400 shadow-sm transition truncate'
-: 'py-2 px-1 rounded-xl text-[10px] font-extrabold text-slate-600 transition truncate';});if (customizeModalActiveTab === 'nav') renderNavLayoutModal();else if (customizeModalActiveTab === 'sections') renderMenuSectionsTabInModal();else if (customizeModalActiveTab === 'home') {const body = document.getElementById('nav-layout-body');if (body) {body.innerHTML = '<div id="home-layout-list" class="space-y-2"></div>';renderHomeLayoutList();}} else renderModulesTabInModal();if (appLang !== 'tr') applyAppLanguage();}
+: 'py-2 px-1 rounded-xl text-[10px] font-extrabold text-slate-600 transition truncate';});if (customizeModalActiveTab === 'nav') renderNavLayoutModal();else if (customizeModalActiveTab === 'sections') renderMenuSectionsTabInModal();else if (customizeModalActiveTab === 'home') {const body = document.getElementById('nav-layout-body');if (body) {body.innerHTML = (typeof buildHeroSlotsConfigHtml === 'function' ? buildHeroSlotsConfigHtml() : '') + '<div id="home-layout-list" class="space-y-2"></div>';renderHomeLayoutList();}} else renderModulesTabInModal();if (appLang !== 'tr') applyAppLanguage();}
 function setDockSlotItem(slotIdx,newId) {if (slotIdx < 0 || slotIdx > 3 || !VALID_NAV_IDS.includes(newId)) return;const nl = normalizeNavLayout(appFeaturesState.navLayout);const oldId = nl.dock[slotIdx];if (oldId === newId) return;const existingDockIdx = nl.dock.indexOf(newId);if (existingDockIdx !== -1) {nl.dock[existingDockIdx] = oldId;nl.dock[slotIdx] = newId;} else {const existingHdrIdx = nl.header.indexOf(newId);nl.dock[slotIdx] = newId;if (existingHdrIdx !== -1) {nl.header[existingHdrIdx] = oldId;} else if (!nl.header.includes(oldId)) {nl.header.unshift(oldId);}
 nl.hiddenHeader = nl.hiddenHeader.filter(x => x !== oldId && x !== newId);}
 navSwapToDockSourceId = null;appFeaturesState.navLayout = normalizeNavLayout(nl);saveAppFeaturesLocal();applyAppFeaturesToUI();renderCustomizeModal();triggerCloudSave();showToast('Sabit menü güncellendi');}
@@ -4339,7 +4340,7 @@ if (toolsBtn) {toolsBtn.classList.toggle('hidden',!showToolsBtn);toolsBtn.style.
 if (subtabsRow) {const showRow = showSubtabsBar || showToolsBtn;subtabsRow.classList.toggle('hidden',!showRow);subtabsRow.style.display = showRow ? 'flex' : 'none';}
 if (visibleTabs.length > 0 && !visibleTabs.includes(plannerActiveSubtab)) {setPlannerSubtab(visibleTabs[0]);}
 if (typeof syncPlannerChromeVisibility === 'function') syncPlannerChromeVisibility();if (typeof updatePlannerToolsDot === 'function') updatePlannerToolsDot();const sportTabBar = document.getElementById('sport-view-tabs');const sportViews = ['workout','program','nutrition','analytics'];const visSportViews = sportViews.filter(v => isSubSectionEnabled('sport',v));if (!visSportViews.length) visSportViews.push('workout');sportViews.forEach(v => {const btn = document.getElementById(`sport-vtab-${v}`);const on = visSportViews.includes(v);if (btn) {btn.classList.toggle('hidden',!on);btn.style.display = on ? 'flex' : 'none';}});if (sportTabBar) {const showSpBar = visSportViews.length > 1;sportTabBar.classList.toggle('hidden',!showSpBar);sportTabBar.style.display = showSpBar ? 'grid' : 'none';if (showSpBar) sportTabBar.style.gridTemplateColumns = `repeat(${visSportViews.length}, minmax(0, 1fr))`;}
-if (!visSportViews.includes(sportActiveSubView)) setSportSubView(visSportViews[0]);const warmupCard = document.getElementById('sport-warmup-card');if (warmupCard) warmupCard.classList.toggle('hidden',!isSubSectionEnabled('sport','warmup'));document.getElementById('fxcard-sec-atmLimit')?.classList.toggle('hidden',!isSubSectionEnabled('fxcard','atmLimit'));const _hasFxCards = Array.isArray(fxState.cards) && fxState.cards.length > 0;document.getElementById('fxcard-sec-atmWithdraw')?.classList.toggle('hidden',!_hasFxCards || !isSubSectionEnabled('fxcard','atmWithdraw'));document.getElementById('fxcard-sec-cardHistory')?.classList.toggle('hidden',!_hasFxCards || !isSubSectionEnabled('fxcard','cardHistory'));document.getElementById('tx-month-filter-wrap')?.classList.toggle('hidden',!isSubSectionEnabled('transactions','monthFilter'));document.getElementById('tx-type-filters-bar')?.classList.toggle('hidden',!isSubSectionEnabled('transactions','typeFilters'));renderPersonalShoppingLists();syncAddSheetTypeTabs();const fxCardStat = document.getElementById('home-fxcard-stat-card');const dailyLimitCard = document.getElementById('home-daily-limit-card');const dailyLimitSub = document.getElementById('daily-safe-limit-sub');const showFxStat = fxOn && Array.isArray(fxState.cards) && fxState.cards.length > 0;if (fxCardStat) fxCardStat.classList.toggle('hidden',!showFxStat);if (dailyLimitCard) dailyLimitCard.classList.toggle('col-span-2',!showFxStat);if (dailyLimitSub && incomeOnFeat) dailyLimitSub.textContent = showFxStat ? 'Tüm hesaplar + Kart dahil' : (accounts.length > 0 ? 'Tüm hesaplar dahil' : 'Genel bakiye');const remBanner = document.getElementById('today-reminders-banner');if (remBanner && !plannerOn) remBanner.classList.add('hidden');const statsBar = document.getElementById('stats-subview-bar');const statsFinBtn = document.getElementById('stats-tab-finance');const statsLifeBtn = document.getElementById('stats-tab-life');const statsLifeLbl = document.getElementById('stats-tab-life-label');const statsLifeIcon = document.getElementById('stats-tab-life-icon');const finStatsOn = isSubSectionEnabled('stats','finance');const lifeStatsOn = isSubSectionEnabled('stats','life');if (statsFinBtn) statsFinBtn.classList.toggle('hidden',!finStatsOn);if (statsLifeBtn) statsLifeBtn.classList.toggle('hidden',!lifeStatsOn);if (statsBar) statsBar.classList.toggle('hidden',!(finStatsOn && lifeStatsOn));if (statsLifeLbl) statsLifeLbl.textContent = standaloneSport ? 'Spor' : 'Plan & Gelişim';if (statsLifeIcon) statsLifeIcon.className = standaloneSport ? 'fa-solid fa-dumbbell text-[10.5px]' : 'fa-solid fa-calendar-check text-[10.5px]';if (!lifeStatsOn && statsActiveSubView === 'life') {setStatsSubView('finance');} else if (!finStatsOn && lifeStatsOn && statsActiveSubView === 'finance') {setStatsSubView('life');} else if (currentTabName === 'stats' && statsActiveSubView === 'life') {updateLifeStatsAndChart();}
+if (!visSportViews.includes(sportActiveSubView)) setSportSubView(visSportViews[0]);const warmupCard = document.getElementById('sport-warmup-card');if (warmupCard) warmupCard.classList.toggle('hidden',!isSubSectionEnabled('sport','warmup'));document.getElementById('fxcard-sec-atmLimit')?.classList.toggle('hidden',!isSubSectionEnabled('fxcard','atmLimit'));const _hasFxCards = Array.isArray(fxState.cards) && fxState.cards.length > 0;document.getElementById('fxcard-sec-atmWithdraw')?.classList.toggle('hidden',!_hasFxCards || !isSubSectionEnabled('fxcard','atmWithdraw'));document.getElementById('fxcard-sec-cardHistory')?.classList.toggle('hidden',!_hasFxCards || !isSubSectionEnabled('fxcard','cardHistory'));document.getElementById('tx-month-filter-wrap')?.classList.toggle('hidden',!isSubSectionEnabled('transactions','monthFilter'));document.getElementById('tx-type-filters-bar')?.classList.toggle('hidden',!isSubSectionEnabled('transactions','typeFilters'));renderPersonalShoppingLists();syncAddSheetTypeTabs();if (typeof renderHeroSlots === 'function') renderHeroSlots();const remBanner = document.getElementById('today-reminders-banner');if (remBanner && !plannerOn) remBanner.classList.add('hidden');const statsBar = document.getElementById('stats-subview-bar');const statsFinBtn = document.getElementById('stats-tab-finance');const statsLifeBtn = document.getElementById('stats-tab-life');const statsLifeLbl = document.getElementById('stats-tab-life-label');const statsLifeIcon = document.getElementById('stats-tab-life-icon');const finStatsOn = isSubSectionEnabled('stats','finance');const lifeStatsOn = isSubSectionEnabled('stats','life');if (statsFinBtn) statsFinBtn.classList.toggle('hidden',!finStatsOn);if (statsLifeBtn) statsLifeBtn.classList.toggle('hidden',!lifeStatsOn);if (statsBar) statsBar.classList.toggle('hidden',!(finStatsOn && lifeStatsOn));if (statsLifeLbl) statsLifeLbl.textContent = standaloneSport ? 'Spor' : 'Plan & Gelişim';if (statsLifeIcon) statsLifeIcon.className = standaloneSport ? 'fa-solid fa-dumbbell text-[10.5px]' : 'fa-solid fa-calendar-check text-[10.5px]';if (!lifeStatsOn && statsActiveSubView === 'life') {setStatsSubView('finance');} else if (!finStatsOn && lifeStatsOn && statsActiveSubView === 'finance') {setStatsSubView('life');} else if (currentTabName === 'stats' && statsActiveSubView === 'life') {updateLifeStatsAndChart();}
 const shareGrpWrap = document.getElementById('tx-share-group-wrapper');if (shareGrpWrap && !sharedOn) {shareGrpWrap.classList.add('hidden');}
 applyHomeLayoutToDOM();renderHomePlannerOverview();renderDebts();if (currentTabName === 'shared' && sharedState.groupId) {renderSharedSpace();}
 if ((currentTabName === 'planner' && !plannerOn && !sportOn && !shoppingOn)
@@ -5661,769 +5662,7 @@ saveAppFeaturesLocal();markOnboardingCompleted();applyAppFeaturesToUI();syncPaym
 /* ==========================================================================
    v5.3 Akıllı Hızlı Giriş & Sesli Ekleme (Yerel Kural Motoru + Kelime Hafızası)
    ========================================================================== */
-const SMART_LEXICON_KEY = 'cio_smart_lexicon_v1';
-let smartQuickLexicon = {};
-let _dockAddHoldTimer = null;
-let _dockAddLongPressFired = false;
-let _qseVoiceRec = null;
-let _qseVoiceActive = false;
-let _qseVoiceTarget = 'modal'; // 'modal' | 'inline'
-let _qseParsedItems = [];
-let _qseEditingCtx = null; // {idx, field}
-let _qseInlineItems = [];
-
-function loadSmartQuickLexiconLocal() {try {const raw = JSON.parse(localStorage.getItem(SMART_LEXICON_KEY) || '{}');if (raw && typeof raw === 'object') smartQuickLexicon = raw;} catch (e) {}}
-function saveSmartQuickLexiconLocal() {try {localStorage.setItem(SMART_LEXICON_KEY,JSON.stringify(smartQuickLexicon || {}));} catch (e) {}}
-loadSmartQuickLexiconLocal();
-
-function qseFold(str) {return String(str || '').toLocaleLowerCase('tr-TR').replace(/ı/g,'i').replace(/İ/g,'i').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ö/g,'o').replace(/ç/g,'c').replace(/['’`]/g,'').trim();}
-function qseStripTrSuffix(wordFolded) {const w = String(wordFolded || '');if (w.length <= 3) return w;return w.replace(/(?:lardan|lerden|larin|lerin|larla|lerle|indan|inden|undan|unden|ndan|nden|daki|deki|taki|teki|dan|den|tan|ten|yla|yle|nin|nin|nun|nun|la|le|da|de|ta|te|ya|ye|na|ne|in|un|a|e|i|u)$/,'') || w;}
-function qseTokenMatches(tokenRaw,targetName) {const tf = qseFold(targetName);if (!tf || tf.length < 2) return false;const kf = qseFold(tokenRaw);if (!kf || kf.length < 2) return false;if (kf === tf) return true;const stripped = qseStripTrSuffix(kf);if (stripped.length >= 3 && (stripped === tf || tf.startsWith(stripped) || stripped.startsWith(tf))) return true;if (tf.length >= 3 && kf.startsWith(tf) && kf.length <= tf.length + 4) return true;return false;}
-
-// Long-press on bottom dock '+' button
-function handleDockAddPointerDown(e) {if (e && e.button && e.button !== 0) return;_dockAddLongPressFired = false;const btn = e && e.currentTarget;if (btn) btn.classList.add('dock-holding');if (_dockAddHoldTimer) clearTimeout(_dockAddHoldTimer);_dockAddHoldTimer = setTimeout(() => {_dockAddHoldTimer = null;_dockAddLongPressFired = true;if (btn) btn.classList.remove('dock-holding');try {if (navigator.vibrate) navigator.vibrate(18);} catch (ex) {}openSmartQuickModal('');},440);}
-function handleDockAddPointerUp() {if (_dockAddHoldTimer) {clearTimeout(_dockAddHoldTimer);_dockAddHoldTimer = null;}document.querySelectorAll('.dock-add-btn.dock-holding').forEach(b => b.classList.remove('dock-holding'));}
-function handleDockAddClick(e) {if (_dockAddLongPressFired) {_dockAddLongPressFired = false;if (e) {e.preventDefault();e.stopPropagation();}return;}openAddSheet();}
-
-// Layer 1: Turkish spoken numbers & math normalizer
-function qseSpokenNumbersToDigits(text) {
-  let s = String(text || '');
-  // Spoken math words -> symbols
-  s = s.replace(/\b(?:artı|arti|plus)\b/gi,' + ').replace(/\b(?:eksi|minus)\b/gi,' - ').replace(/\b(?:çarpı|carpi|kere)\b/gi,' * ');
-  // "1.5 bin" / "bir buçuk bin"
-  s = s.replace(/\b(?:bir\s+bu[cç]uk|1[.,]5)\s+bin\b/gi,'1500');
-  s = s.replace(/\b(\d+(?:[.,]\d+)?)\s+bin\b/gi,(_,n) => String(Math.round(parseFloat(n.replace(',','.')) * 1000)));
-  const units = {sifir:0,bir:1,iki:2,uc:3,dort:4,bes:5,alti:6,yedi:7,sekiz:8,dokuz:9};
-  const tens = {on:10,yirmi:20,otuz:30,kirk:40,elli:50,altmis:60,yetmis:70,seksen:80,doksan:90};
-  const tokens = s.split(/(\s+)/);
-  const out = [];
-  let i = 0;
-  while (i < tokens.length) {
-    if (/^\s+$/.test(tokens[i])) {out.push(tokens[i]);i++;continue;}
-    let j = i, total = 0, current = 0, matchedAny = false, hasHalf = false;
-    while (j < tokens.length) {
-      if (/^\s+$/.test(tokens[j])) {j++;continue;}
-      const rawT = tokens[j];
-      const f = qseFold(rawT.replace(/[,.;:!?]+$/,''));
-      if (f in units) {current += units[f];matchedAny = true;j++;continue;}
-      if (f in tens) {current += tens[f];matchedAny = true;j++;continue;}
-      if (f === 'yuz') {current = (current === 0 ? 1 : current) * 100;matchedAny = true;j++;continue;}
-      if (f === 'bin') {total += (current === 0 ? 1 : current) * 1000;current = 0;matchedAny = true;j++;continue;}
-      if (f === 'bucuk' && matchedAny) {hasHalf = true;j++;break;}
-      break;
-    }
-    if (matchedAny) {
-      // Avoid turning standalone "bir" before a noun ("bir kahve" / "bir saat") into number unless combined or followed by currency/unit/kaza
-      const val = total + current + (hasHalf ? 0.5 : 0);
-      const nextWord = (j < tokens.length ? qseFold(tokens[j]) : '');
-      const isSingleBir = (val === 1 && !hasHalf && j - i <= 2);
-      if (isSingleBir && !/^(tl|lira|dolar|euro|avro|saat|dk|dakika|gun|gün|kaza|set|tekrar|kilo|kg|sabah|ogle|ikindi|aksam|yatsi)$/.test(nextWord)) {
-        out.push(tokens[i]);i++;continue;
-      }
-      out.push(String(val));
-      i = j;
-    } else {
-      out.push(tokens[i]);
-      i++;
-    }
-  }
-  return out.join('');
-}
-
-// Date & Time extraction (runs BEFORE amount extraction so times/dates never collide with amounts!)
-function qseExtractDateAndTime(text) {
-  let s = String(text || '');
-  let date = getTodayOffset(0);
-  let dateExplicit = false;
-  let time = '';
-  let durationMin = 0;
-
-  // 1. Duration (e.g. "1 saat", "1.5 saat", "45 dk", "30 dakika", "1 hr", "30 min", "30 мин")
-  s = s.replace(/\b(\d+(?:[.,]\d+)?)\s*(?:saat(?:lik)?|hr|hrs|hour|hours|час(?:а|ов)?)\b/gi,(_,n) => {
-    durationMin += Math.round(parseFloat(n.replace(',','.')) * 60);return ' ';
-  });
-  s = s.replace(/\b(\d+)\s*(?:dk|dakika|dak|min|mins|minute|minutes|мин(?:ут|уты)?)\b/gi,(_,n) => {
-    durationMin += parseInt(n,10);return ' ';
-  });
-
-  // 2. Clock time (e.g. "14:30", "14:30'da", "saat 15", "akşam 7", "sabah 9")
-  s = s.replace(/\b(?:saat\s+)?([01]?\d|2[0-3]):([0-5]\d)(?:['’`]?[a-zğüşıöç]+)?\b/gi,(_,h,m) => {
-    if (!time) time = `${String(h).padStart(2,'0')}:${m}`;return ' ';
-  });
-  if (!time) {
-    s = s.replace(/\bsaat\s+([01]?\d|2[0-3])(?:[.,]([0-5]\d))?(?:['’`]?[a-zğüşıöç]+)?\b/gi,(_,h,m) => {
-      time = `${String(h).padStart(2,'0')}:${m || '00'}`;return ' ';
-    });
-  }
-  if (!time) {
-    s = s.replace(/\b(sabah|öğle|ogle|akşam|aksam|gece)\s+([1-9]|1[0-2])(?:['’`]?[a-zğüşıöç]+)?\b/gi,(_,part,h) => {
-      let hr = parseInt(h,10);const pf = qseFold(part);
-      if ((pf === 'aksam' || pf === 'gece') && hr < 12) hr += 12;
-      if (pf === 'ogle' && hr < 6) hr += 12;
-      time = `${String(hr).padStart(2,'0')}:00`;return ' ';
-    });
-  }
-
-  // 3. Relative dates (TR / EN / RU)
-  const relRules = [
-    [/\b(?:evvelsi\s+g[uü]n|[oö]nceki\s+g[uü]n|позавчера)\b/gi,-2],
-    [/\b(?:d[uü]n|yesterday|вчера)\b/gi,-1],
-    [/\b(?:bug[uü]n|today|сегодня)\b/gi,0],
-    [/\b(?:yar[ıi]n|tomorrow|завтра)\b/gi,1],
-    [/\b(?:[oö]b[uü]r\s+g[uü]n|ertesi\s+g[uü]n|послезавтра)\b/gi,2],
-  ];
-  for (const [rx,off] of relRules) {
-    if (rx.test(s)) {date = getTodayOffset(off);dateExplicit = true;s = s.replace(rx,' ');break;}
-  }
-
-  // 4. "ayın 5'i" / "ayın 12'sinde"
-  if (!dateExplicit) {
-    s = s.replace(/\bay[ıi]n\s+([1-9]|[12]\d|3[01])(?:['’`]?(?:i|si|sı|u|ü|inde|sinde|sında|unda|ünde))?\b/gi,(_,dStr) => {
-      const now = new Date();const dNum = parseInt(dStr,10);
-      const maxD = new Date(now.getFullYear(),now.getMonth() + 1,0).getDate();
-      const clamped = Math.min(dNum,maxD);
-      date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2,'0')}-${String(clamped).padStart(2,'0')}`;
-      dateExplicit = true;return ' ';
-    });
-  }
-
-  // 5. "geçen cuma" / "haftaya pazartesi" / standalone weekday
-  if (!dateExplicit) {
-    const dowMap = {pazartesi:1,pzt:1,sali:2,carsamba:3,persembe:4,cuma:5,cumartesi:6,cmt:6,pazar:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6,sunday:0};
-    s = s.replace(/\b(ge[cç]en|haftaya|gelecek)?\s*(pazartesi|sal[ıi]|[cç]ar[sş]amba|per[sş]embe|cuma(?:rtesi)?|pazar|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:['’`]?[a-zğüşıöç]+)?\b/gi,(full,mod,dayWord) => {
-      const targetDow = dowMap[qseFold(dayWord)];
-      if (targetDow === undefined) return full;
-      const now = new Date();const curDow = now.getDay();const mf = qseFold(mod || '');
-      let diff = targetDow - curDow;
-      if (mf === 'gecen') {if (diff >= 0) diff -= 7;}
-      else if (mf === 'haftaya' || mf === 'gelecek') {if (diff <= 0) diff += 7;}
-      else {if (diff === 0) diff = 0;else if (diff < 0) diff += 7;}
-      date = getTodayOffset(diff);dateExplicit = true;return ' ';
-    });
-  }
-
-  return {text: s.replace(/\s+/g,' ').trim(),date,dateExplicit,time,durationMin};
-}
-
-// Built-in category keyword dictionary + dynamic user categories + personal word memory
-const QSE_CAT_KEYWORDS = {
-  market: ['market','bim','a101','sok','migros','carrefour','bazar','pazar','manav','kasap','firin','ekmek','sut','yumurta','tavuk','tawuk','et','peynir','sebze','meyve','su','kola','gida','icecek','bakkal','grocery','groceries','продукт','магазин','молоко','хлеб','рынок'],
-  dining: ['kahve','kafe','cafe','starbucks','yemek','restoran','lokanta','kebap','doner','pizza','burger','tatli','cay','simit','kahvalti','ogle yemegi','aksam yemegi','yemeksepeti','getiryemek','coffee','lunch','dinner','restaurant','кофе','кафе','обед','ужин','ресторан'],
-  bills: ['kira','aidat','fatura','elektrik','dogalgaz','igdas','su faturasi','internet','turknet','turkcell','vodafone','turk telekom','telefon','dogal gaz','rent','bill','electricity','аренда','коммунал','интернет'],
-  transport: ['taksi','uber','otobus','metro','metrobus','vapur','feribot','gestaş','gestas','bilet','yakit','benzin','mazot','istanbulkart','ulasim','dolmus','tramvay','ucak','otopark','taxi','bus','fuel','transport','такси','метро','автобус','бензин','билет'],
-  subscription: ['netflix','spotify','youtube','icloud','apple','google one','chatgpt','gemini','amazon prime','disney','blu','exxen','abonelik','subscription','подписка'],
-  shopping: ['trendyol','hepsiburada','amazon','zara','hm','lcw','defacto','koton','nike','adidas','giyim','kiyafet','ayakkabi','tisort','pantolon','parfum','muscent','alisveris','canta','saat','elektronik','kulaklik','kozmetik','sampuan','krem','shopping','clothes','одежда','покупк'],
-  debt_payment: ['borc odemesi','borc odedim','borcumu odedim','odeme yaptim','mahsuplasma'],
-};
-const QSE_INC_KEYWORDS = {
-  salary: ['maas','harclik','burs','atm','salary','allowance','зарплат','стипенд'],
-  freelance: ['freelance','ek is','proje','danismanlik','odeme aldim','фриланс'],
-  investment: ['yatirim','faiz','temettu','hisse','kripto','altin','инвестиц'],
-};
-
-function qseDetectCategory(textRaw,type) {
-  const f = qseFold(textRaw);
-  const words = f.split(/[^a-z0-9]+/).filter(Boolean);
-  // 1. Personal Word Memory (highest priority!)
-  if (type === 'expense' && smartQuickLexicon && typeof smartQuickLexicon === 'object') {
-    for (const w of words) {
-      const stem = qseStripTrSuffix(w);
-      const hit = smartQuickLexicon[w] || smartQuickLexicon[stem];
-      if (hit && categories.expense.some(c => c.id === hit)) return hit;
-    }
-  }
-  // 2. Match user's actual category names (including custom categories)
-  const catList = (categories && Array.isArray(categories[type])) ? categories[type] : [];
-  for (const c of catList) {
-    const cf = qseFold(c.name);
-    const parts = cf.split(/[^a-z0-9]+/).filter(p => p.length >= 3);
-    for (const p of parts) {
-      if (words.some(w => qseTokenMatches(w,p))) return c.id;
-    }
-  }
-  // 3. Built-in keyword map
-  const kwMap = type === 'income' ? QSE_INC_KEYWORDS : QSE_CAT_KEYWORDS;
-  for (const [cid,kws] of Object.entries(kwMap)) {
-    if (!catList.some(c => c.id === cid)) continue;
-    for (const kw of kws) {
-      const kwf = qseFold(kw);
-      if (kwf.includes(' ')) {if (f.includes(kwf)) return cid;}
-      else if (words.some(w => qseTokenMatches(w,kwf))) return cid;
-    }
-  }
-  return type === 'income' ? 'other_inc' : 'other_exp';
-}
-
-function qseLearnCategoryMapping(titleRaw,categoryId) {
-  if (!titleRaw || !categoryId || categoryId === 'other_exp' || categoryId === 'debt_payment') return;
-  const stopWords = new Set(['ve','ile','icin','bir','bu','su','tl','lira','dolar','euro','nakit','kart','banka','bugun','dun','yarin','bol','ortak','borc','alacak','gider','gelir','harcama','odeme']);
-  const tokens = qseFold(titleRaw).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !/^\d+$/.test(w) && !stopWords.has(w));
-  if (!tokens.length) return;
-  if (!smartQuickLexicon || typeof smartQuickLexicon !== 'object') smartQuickLexicon = {};
-  tokens.slice(0,2).forEach(t => {smartQuickLexicon[qseStripTrSuffix(t)] = categoryId;});
-  // Keep lexicon compact (max 120 entries)
-  const keys = Object.keys(smartQuickLexicon);
-  if (keys.length > 120) {keys.slice(0,keys.length - 120).forEach(k => delete smartQuickLexicon[k]);}
-  saveSmartQuickLexiconLocal();
-  triggerCloudSave();
-}
-
-// Dynamic endpoint (accounts & cards) matcher
-function qseFindEndpointsInText(textRaw) {
-  const words = String(textRaw || '').split(/\s+/).filter(Boolean);
-  const found = [];
-  const tryMatch = (kind,id,name,currency) => {
-    const nameTokens = qseFold(name).split(/[^a-z0-9]+/).filter(p => p.length >= 3);
-    for (let idx = 0; idx < words.length; idx++) {
-      const w = words[idx];
-      if (nameTokens.some(nt => qseTokenMatches(w,nt))) {
-        if (!found.some(f => f.id === id)) found.push({kind,id,name,currency,pos: idx,matchedWord: w});
-        break;
-      }
-    }
-  };
-  (accounts || []).forEach(a => tryMatch('acc',a.id,a.name,a.currency || 'TRY'));
-  if (isFeatureEnabled('fxcard') && Array.isArray(fxState.cards)) {
-    fxState.cards.forEach(c => tryMatch('card','fx-card-' + c.id,c.name,'USD'));
-  }
-  // Generic aliases: "nakit/cash" -> cash account, "banka/bank" -> bank account, "kart/card" -> first fx card
-  const f = qseFold(textRaw);
-  if (!found.some(x => x.kind === 'card') && isFeatureEnabled('fxcard') && fxState.cards.length > 0 && /\b(?:kart|karttan|karta|kartla|kartim|card|карт)\b/.test(f)) {
-    const c0 = getActiveCard() || fxState.cards[0];
-    if (c0) found.push({kind: 'card',id: 'fx-card-' + c0.id,name: c0.name,currency: 'USD',pos: f.search(/\b(?:kart|card|карт)/),matchedWord: 'kart'});
-  }
-  if (!found.some(x => x.kind === 'acc') && accounts.length > 0) {
-    if (/\b(?:nakit|nakitten|nakite|nakitle|elden|cash|налич)\b/.test(f)) {
-      const cAcc = accounts.find(a => a.id === 'cash-try' || /nakit|cash/i.test(a.name)) || accounts[0];
-      if (cAcc) found.push({kind: 'acc',id: cAcc.id,name: cAcc.name,currency: cAcc.currency || 'TRY',pos: f.search(/\b(?:nakit|cash|налич)/),matchedWord: 'nakit'});
-    } else if (/\b(?:banka|bankadan|bankaya|hesap|bank|банк)\b/.test(f)) {
-      const bAcc = accounts.find(a => a.id === 'bank-try' || /bank/i.test(a.name)) || accounts[0];
-      if (bAcc) found.push({kind: 'acc',id: bAcc.id,name: bAcc.name,currency: bAcc.currency || 'TRY',pos: f.search(/\b(?:banka|bank|банк)/),matchedWord: 'banka'});
-    }
-  }
-  found.sort((a,b) => a.pos - b.pos);
-  return found;
-}
-
-// Dynamic people matcher (Shared group members + local debts contacts)
-function qseFindPeopleInText(textRaw) {
-  const words = String(textRaw || '').split(/[\s,]+/).filter(Boolean);
-  const candidates = [];
-  const seen = new Set();
-  const uid = sharedState.userId;
-  if (sharedState.groupId && Array.isArray(sharedState.members)) {
-    sharedState.members.forEach(m => {
-      if (!m || m.user_id === uid) return;
-      const nm = String(m.display_name || '').trim();
-      if (!nm) return;
-      const key = qseFold(nm);
-      if (!seen.has(key)) {seen.add(key);candidates.push({name: nm,userId: m.user_id,inGroup: true});}
-    });
-  }
-  (debts || []).forEach(d => {
-    const nm = parseDebtPersonAndNote(d.person || '').baseName;
-    if (!nm) return;
-    const key = qseFold(nm);
-    if (!seen.has(key)) {seen.add(key);candidates.push({name: nm,userId: null,inGroup: false});}
-  });
-  const matched = [];
-  candidates.forEach(cand => {
-    const first = qseFold(cand.name).split(/\s+/)[0];
-    if (!first || first.length < 2) return;
-    for (const w of words) {
-      if (qseTokenMatches(w,first)) {matched.push({...cand,matchedWord: w});break;}
-    }
-  });
-  return matched;
-}
-
-function qseCleanRemainingTitle(raw,stripWords) {
-  let s = String(raw || '');
-  (stripWords || []).forEach(w => {
-    if (!w) return;
-    const esc = String(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    s = s.replace(new RegExp(`(?:^|\\s)${esc}(?=$|\\s|[,.;])`,'gi'),' ');
-  });
-  // Strip filler/command words
-  s = s.replace(/\b(?:tl|try|lira|liral[ıi]k|dolar|dolarl[ıi]k|usd|euro|avro|eur|nakit(?:ten|e|le)?|kart(?:tan|a|la)?|banka(?:dan|ya)?|ile|ve|b[oö]l(?:[uü][sş](?:t[uü]r)?)?|ortak|payla[sş]|ki[sş]i\s*ba[sş][ıi]|yar[ıi]s[ıi]\s*benim|ikiye|ü[cç]e|d[oö]rde|bor[cç](?:um|umuz)?|alaca[gğ][ıi]m|var|verdim|ald[ıi]m|[oö]dedim|harcad[ıi]m|harcama|gider|gelir|aktar|transfer|g[oö]nder|her\s*ay|ayl[ıi]k|abonelik|acil|y[uü]ksek|d[uü][sş][uü]k|ekle|yaz|kaydet|kendime|benim)\b/gi,' ');
-  s = s.replace(/[₺$€+\-*/=]/g,' ').replace(/\s+/g,' ').replace(/^[,.;:\-–\s]+|[,.;:\-–\s]+$/g,'').trim();
-  if (!s) return '';
-  return s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1);
-}
-
-// Parse a single clause into a structured intent object
-function parseSingleSmartClause(clauseRaw) {
-  const original = String(clauseRaw || '').trim();
-  if (!original) return null;
-  const norm0 = qseSpokenNumbersToDigits(original);
-  const f0 = qseFold(norm0);
-
-  // 1) SHOPPING LIST command
-  const shopMatch = norm0.match(/^(?:(?:al[ıi][sş]veri[sş]\s*)?listes?i?n?e|al[ıi][sş]veri[sş]e|shopping(?:\s+list)?[:\s]+|список[:\s]+)\s*(.+)$/i)
-    || norm0.match(/^(.+?)\s+(?:al[ıi][sş]veri[sş]\s*)?listes?i?n?e\s*(?:ekle|yaz)$/i);
-  if (shopMatch && isFeatureEnabled('shopping')) {
-    let body = shopMatch[1].replace(/\b(?:ekle|yaz|koy|add|добавь)\b$/i,'').trim();
-    const items = body.split(/[,;]+|\s+ve\s+|\s+and\s+|\s+и\s+/i).map(x => x.trim()).filter(Boolean);
-    if (items.length > 0) {
-      return {kind: 'shopping',items,title: items.join(', '),raw: original};
-    }
-  }
-
-  // 2) IDEA INBOX command
-  const ideaMatch = norm0.match(/^(?:fikir|idea|not|havuza(?:\s+not)?|идея)\s*[:\-–]?\s+(.+)$/i);
-  if (ideaMatch && isFeatureEnabled('planner')) {
-    const dt = qseExtractDateAndTime(ideaMatch[1]);
-    const cleanT = dt.text.replace(/\b(?:ekle|yaz|kaydet)\b$/i,'').trim();
-    if (cleanT) return {kind: 'idea',title: cleanT.charAt(0).toLocaleUpperCase('tr-TR') + cleanT.slice(1),durationMin: dt.durationMin,raw: original};
-  }
-
-  // 3) KAZA & PRAYER commands
-  if (isFeatureEnabled('kaza') || (plannerState && plannerState.prayer && plannerState.prayer.enabled)) {
-    const kazaDayMatch = f0.match(/(\d+)?\s*(?:tam\s*)?gun\s*kaza(?:\s*namazi)?\s*(?:dustum|kildim|dus|azalt)/i) || f0.match(/kaza\s*(\d+)?\s*gun\s*(?:dustum|kildim)/i);
-    if (kazaDayMatch && isFeatureEnabled('kaza')) {
-      const cnt = Math.max(1,Math.min(30,parseInt(kazaDayMatch[1] || '1',10)));
-      return {kind: 'kaza_full_day',count: cnt,title: `${cnt} tam gün kaza namazı düş`,raw: original};
-    }
-    const kazaFastMatch = f0.match(/(\d+)?\s*(?:gun\s*)?kaza\s*oruc[u]?\s*(?:tuttum|dustum|dus|ekle)/i);
-    if (kazaFastMatch && isFeatureEnabled('kaza')) {
-      const cnt = Math.max(1,Math.min(30,parseInt(kazaFastMatch[1] || '1',10)));
-      const isAdd = /ekle/.test(f0);
-      return {kind: 'kaza_fasting',delta: isAdd ? cnt : -cnt,title: isAdd ? `+${cnt} gün kaza orucu ekle` : `${cnt} gün kaza orucu düş`,raw: original};
-    }
-    const prayerMap = {sabah:{k:'fajr',s:'Fajr',l:'Sabah'},ogle:{k:'dhuhr',s:'Dhuhr',l:'Öğle'},ikindi:{k:'asr',s:'Asr',l:'İkindi'},aksam:{k:'maghrib',s:'Maghrib',l:'Akşam'},yatsi:{k:'isha',s:'Isha',l:'Yatsı'},vitir:{k:'witr',s:null,l:'Vitir'}};
-    const pKeyFound = Object.keys(prayerMap).find(pk => new RegExp(`\\b${pk}`).test(f0));
-    if (pKeyFound && /\bkaza/.test(f0) && isFeatureEnabled('kaza')) {
-      const pm = prayerMap[pKeyFound];
-      const numM = f0.match(/\b(\d+)\b/);
-      const cnt = Math.max(1,Math.min(30,parseInt(numM ? numM[1] : '1',10)));
-      const isAdd = /ekle/.test(f0);
-      return {kind: 'kaza_prayer',prayerKey: pm.k,label: pm.l,delta: isAdd ? cnt : -cnt,title: isAdd ? `+${cnt} ${pm.l} kazası ekle` : `${cnt} ${pm.l} kazası kılındı`,raw: original};
-    }
-    if (pKeyFound && /\b(?:kilindi|kildim|tamam)\b/.test(f0) && prayerMap[pKeyFound].s) {
-      const pm = prayerMap[pKeyFound];
-      const dtP = qseExtractDateAndTime(norm0);
-      return {kind: 'prayer_done',slotKey: pm.s,label: pm.l,date: dtP.date,title: `${pm.l} namazı kılındı`,raw: original};
-    }
-  }
-
-  // 4) SPORT ENTRY command (requires sport enabled + weight/sets/reps or cardio keyword)
-  if (isFeatureEnabled('sport')) {
-    const setsM = f0.match(/(\d+)\s*set/);
-    const repsM = f0.match(/(\d+)\s*(?:tekrar|rep|reps)/);
-    const kgM = f0.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilo)/);
-    const sportCardio = /\b(?:kosu|yuruyus|bisiklet|yuzme|kardiyo|cardio|ip atlama|plank|esineme|stretching)\b/.test(f0);
-    if (setsM || repsM || kgM || (sportCardio && /\b\d+\s*(?:dk|dakika|saat|min)\b/.test(f0))) {
-      const dtS = qseExtractDateAndTime(norm0);
-      const weightKg = kgM ? parseFloat(kgM[1].replace(',','.')) : 0;
-      const sets = setsM ? parseInt(setsM[1],10) : (repsM ? 1 : 0);
-      const reps = repsM ? parseInt(repsM[1],10) : 0;
-      let exName = dtS.text.replace(/\d+(?:[.,]\d+)?\s*(?:kg|kilo)/gi,' ').replace(/\d+\s*(?:set|tekrar|rep|reps)/gi,' ').replace(/\b(?:yaptim|ekle|kaydet)\b/gi,' ').replace(/\s+/g,' ').trim();
-      if (!exName) exName = sportCardio ? 'Kardiyo' : 'Antrenman';
-      exName = exName.charAt(0).toLocaleUpperCase('tr-TR') + exName.slice(1);
-      const sportType = sportCardio ? (/yuruyus/.test(f0) ? 'walk' : (/bisiklet/.test(f0) ? 'cycle' : 'run')) : 'weight';
-      return {kind: 'sport',name: exName,sportType,weightKg,sets,reps,durationMin: dtS.durationMin,date: dtS.date,title: exName,raw: original};
-    }
-  }
-
-  // Extract date, time, duration BEFORE amount parsing
-  const dtInfo = qseExtractDateAndTime(norm0);
-  let workText = dtInfo.text;
-  const fWork = qseFold(workText);
-
-  // Detect currency
-  let currency = 'TRY';
-  if (/\b(?:dolar|usd)\b|\$/i.test(workText)) currency = 'USD';
-  else if (/\b(?:euro|avro|eur)\b|€/i.test(workText)) currency = 'EUR';
-
-  // Detect recurring
-  const recurring = /\b(?:her\s*ay|aylik|abonelik|monthly|ежемесячно)\b/.test(fWork);
-
-  // Extract "+ Kendime Ekstra" (e.g. "100'ü benim", "100 tl kendime", "100 benim") BEFORE main amount
-  let personalExtra = 0;
-  workText = workText.replace(/\b(\d+(?:[.,]\d+)?)(?:['’`]?(?:[uüiı]|si|sı))?\s*(?:tl|lira|dolar|euro|\$|€|₺)?\s*(?:benim|kendime(?:\s+ald[ıi]m)?)\b/gi,(_,n) => {
-    personalExtra = parseFloat(n.replace(',','.')) || 0;return ' ';
-  });
-  workText = workText.replace(/\bkendime\s+(\d+(?:[.,]\d+)?)\s*(?:tl|lira|₺)?\b/gi,(_,n) => {
-    personalExtra = parseFloat(n.replace(',','.')) || 0;return ' ';
-  });
-
-  // Extract math expression OR numeric amount
-  let amount = 0;
-  let amountRawToken = '';
-  const mathExprM = workText.match(/(?:^|\s)(\d+(?:[.,]\d+)?\s*[+\-*]\s*\d+(?:[.,]\d+)?(?:\s*[+\-*]\s*\d+(?:[.,]\d+)?)*)(?=\s|$)/);
-  if (mathExprM) {
-    const val = typeof parseMathAmount === 'function' ? parseMathAmount(mathExprM[1]) : NaN;
-    if (Number.isFinite(val) && val > 0) {amount = Math.round(val * 100) / 100;amountRawToken = mathExprM[1];workText = workText.replace(mathExprM[1],' ');}
-  }
-  if (!(amount > 0)) {
-    const amtM = workText.match(/(?:^|\s)([+₺$€]?\s*\d+(?:[.,]\d{1,2})?)(?:\s*(?:tl|try|lira|liral[ıi]k|dolar|dolarl[ıi]k|usd|euro|avro|eur|₺|\$|€))?(?=\s|[,.;]|$)/i);
-    if (amtM) {
-      const numVal = parseFloat(amtM[1].replace(/[+₺$€\s]/g,'').replace(',','.'));
-      if (Number.isFinite(numVal) && numVal > 0) {amount = Math.round(numVal * 100) / 100;amountRawToken = amtM[0].trim();workText = workText.replace(amtM[0],' ');}
-    }
-  }
-
-  // 5) PLANNER TASK (no amount, OR explicit future/time/priority/task cue)
-  const hasPlannerCue = dtInfo.time !== '' || dtInfo.durationMin > 0 || /\b(?:acil|onemli|gorev|plan|hatirlat|randevu|toplanti|sinav|sunum|ders|disci|doktor|urgent|task|meeting)\b/.test(fWork) || (dtInfo.date > getTodayOffset(0) && amount <= 0);
-  if (amount <= 0 && isFeatureEnabled('planner')) {
-    const prio = /\b(?:acil|onemli|urgent|срочно)\b/.test(fWork) ? 'high' : (/\b(?:dusuk|low)\b/.test(fWork) ? 'low' : 'normal');
-    const cleanPlanTitle = workText.replace(/\b(?:acil|[oö]nemli|d[uü][sş][uü]k|g[oö]rev|plan(?:a)?|hat[ıi]rlat|ekle|yaz|kaydet|urgent|task)\b/gi,' ').replace(/\s+/g,' ').trim();
-    if (cleanPlanTitle) {
-      return {kind: 'plan',title: cleanPlanTitle.charAt(0).toLocaleUpperCase('tr-TR') + cleanPlanTitle.slice(1),date: dtInfo.date,time: dtInfo.time,durationMin: dtInfo.durationMin,priority: prio,raw: original};
-    }
-    return null;
-  }
-  if (amount <= 0) return null;
-
-  // Finance intents from here on (amount > 0)
-  const endpoints = qseFindEndpointsInText(workText);
-  const people = qseFindPeopleInText(workText);
-
-  // 6) TRANSFER intent
-  const isTransferCue = /\b(?:aktar|transfer|cevir|gonder|cektim|cek)\b/.test(fWork) || (endpoints.length >= 2 && /\b(?:dan|den|tan|ten)\b/.test(fWork.replace(/([a-z]+)(dan|den|tan|ten)\b/g,'$1 $2')));
-  if (isTransferCue && endpoints.length >= 2 && isFeatureEnabled('transfer')) {
-    const fromEp = endpoints[0];const toEp = endpoints[1];
-    return {
-      kind: 'transfer',amount,currency,date: dtInfo.date,
-      fromEndpoint: (fromEp.kind === 'card' ? 'card:' + fromEp.id.replace('fx-card-','') : 'acc:' + fromEp.id),
-      fromName: fromEp.name,
-      toEndpoint: (toEp.kind === 'card' ? 'card:' + toEp.id.replace('fx-card-','') : 'acc:' + toEp.id),
-      toName: toEp.name,
-      title: `${fromEp.name} → ${toEp.name}`,raw: original
-    };
-  }
-
-  // 7) PERSONAL / PRIVATE DEBT intent
-  const isPayableDebtCue = /\b(?:borcum|borc\s*aldim|borcluyum|verecegim|borc\s*yaz)\b/.test(fWork) || (/\bborc\b/.test(fWork) && !/\b(?:borc\s*odedim|borc\s*odemesi)\b/.test(fWork) && (people.length > 0 || /\b[a-z]+(?:a|e)\b/.test(fWork)));
-  const isReceivableDebtCue = /\b(?:alacagim|borc\s*verdim|bana\s*verecek|odunc\s*verdim)\b/.test(fWork);
-  const isSplitCue = /\b(?:bol|bolus|bolustur|ortak|yarisi|ikiye|uce|dorde|kisi\s*basi|split|раздел)\b/.test(fWork);
-  if ((isPayableDebtCue || isReceivableDebtCue) && !isSplitCue) {
-    const debtType = isReceivableDebtCue ? 'receivable' : 'payable';
-    let targetPerson = people[0] || null;
-    // Try extracting capitalized/first unknown name if not in group/debts
-    if (!targetPerson) {
-      const mName = workText.match(/^([A-ZÇĞİÖŞÜa-zçğıöşü]{2,18})(?:['’`]?(?:a|e|ya|ye|dan|den|tan|ten|la|le))?\b/);
-      if (mName && !/^(?:borc|borcum|alacagim|bugun|dun|tl|lira|nakit|kart|market|trendyol)$/i.test(qseFold(mName[1]))) {
-        const cleanN = mName[1].charAt(0).toLocaleUpperCase('tr-TR') + mName[1].slice(1);
-        targetPerson = {name: cleanN,userId: null,inGroup: false,matchedWord: mName[0]};
-      }
-    }
-    if (targetPerson) {
-      const catId = qseDetectCategory(workText,'expense');
-      const finalCat = catId === 'other_exp' ? 'debt_payment' : catId;
-      const reason = qseCleanRemainingTitle(workText,[targetPerson.matchedWord,targetPerson.name,...endpoints.map(e => e.matchedWord)]);
-      const accEp = endpoints.find(e => e.kind === 'acc');
-      return {
-        kind: 'debt',debtType,amount,currency: 'TRY',date: dtInfo.date,
-        personName: targetPerson.name,memberUserId: targetPerson.inGroup ? targetPerson.userId : null,
-        category: finalCat,reason: reason || (debtType === 'receivable' ? 'Özel Alacak' : 'Özel Borç'),
-        accountId: accEp ? accEp.id : (accounts[0]?.id || ''),
-        accountName: accEp ? accEp.name : (accounts[0]?.name || 'Genel'),
-        title: reason || targetPerson.name,raw: original
-      };
-    }
-  }
-
-  // 8) INCOME intent
-  const isIncomeCue = /^\s*\+/.test(original) || /\b(?:gelir|maas|burs|harclik|geldi|kazandim|tahsilat|income|salary|доход|зарплат)\b/.test(fWork);
-  if (isIncomeCue && isFeatureEnabled('income') && !isSplitCue) {
-    const catId = qseDetectCategory(workText,'income');
-    const accEp = endpoints.find(e => e.kind === 'acc');
-    const primAcc = accounts.find(a => a.id === getPrimaryAccountValue()) || accounts[0] || null;
-    const chosenAcc = accEp || (primAcc ? {id: primAcc.id,name: primAcc.name} : null);
-    const title = qseCleanRemainingTitle(workText,endpoints.map(e => e.matchedWord)) || getCategoryDetails('income',catId).name;
-    return {
-      kind: 'income',amount,currency,date: dtInfo.date,category: catId,
-      accountId: chosenAcc ? chosenAcc.id : '',accountName: chosenAcc ? chosenAcc.name : 'Genel',
-      recurring,title,raw: original
-    };
-  }
-
-  // 9) EXPENSE (with optional Shared Split + Personal Extra + Foreign Card + Subscription)
-  const catId = qseDetectCategory(workText,'expense');
-  let chosenEp = endpoints[0] || null;
-  if (!chosenEp && currency === 'USD' && isFeatureEnabled('fxcard') && fxState.cards.length > 0) {
-    const c0 = getActiveCard() || fxState.cards[0];
-    if (c0) chosenEp = {kind: 'card',id: 'fx-card-' + c0.id,name: c0.name,currency: 'USD',matchedWord: ''};
-  }
-  if (!chosenEp) {
-    const primVal = getPrimaryAccountValue();
-    const pCard = getCardFromAccountValue(primVal);
-    const pAcc = accounts.find(a => a.id === primVal) || accounts[0] || null;
-    if (pCard) chosenEp = {kind: 'card',id: 'fx-card-' + pCard.id,name: pCard.name,currency: 'USD',matchedWord: ''};
-    else if (pAcc) chosenEp = {kind: 'acc',id: pAcc.id,name: pAcc.name,currency: pAcc.currency || 'TRY',matchedWord: ''};
-  }
-
-  // Split logic
-  let splitPeople = [];
-  if (isSplitCue || (people.length > 0 && /\b(?:ile|la|le)\b/.test(fWork.replace(/([a-z]+)(la|le)\b/g,'$1 $2')))) {
-    if (people.length > 0) {
-      splitPeople = people.map(p => ({name: p.name,userId: p.inGroup ? p.userId : null,inGroup: p.inGroup}));
-    } else if (sharedState.groupId && Array.isArray(sharedState.members) && /\b(?:herkes|ev|grup|ortak)\b/.test(fWork)) {
-      splitPeople = getOtherMembers().map(m => ({name: m.display_name || 'Üye',userId: m.user_id,inGroup: true}));
-    }
-  }
-  const hasSharedSplit = splitPeople.length > 0;
-  const shareToGroup = hasSharedSplit && isFeatureEnabled('shared') && !!sharedState.groupId && splitPeople.some(p => p.inGroup);
-  const validExtra = (hasSharedSplit && personalExtra > 0 && personalExtra < amount) ? personalExtra : 0;
-
-  const stripList = [...endpoints.map(e => e.matchedWord),...people.map(p => p.matchedWord)];
-  const title = qseCleanRemainingTitle(workText,stripList) || getCategoryDetails('expense',catId).name;
-
-  return {
-    kind: 'expense',amount,currency,date: dtInfo.date,category: catId,
-    accountId: chosenEp ? chosenEp.id : '',accountName: chosenEp ? chosenEp.name : 'Genel',
-    isCard: !!(chosenEp && chosenEp.kind === 'card'),
-    recurring,title,splitPeople,shareToGroup,personalExtra: validExtra,raw: original
-  };
-}
-
-// Multi-item splitter: splits "120 kahve ve 450 market" or "80 ekmek, 200 manav" safely
-function parseSmartQuickInput(fullRaw) {
-  const txt = String(fullRaw || '').trim();
-  if (!txt) return [];
-  const norm = qseSpokenNumbersToDigits(txt);
-  const f = qseFold(norm);
-  // Don't split shopping list commands or transfer/split-with-people clauses
-  const isShoppingCmd = /^(?:(?:alisveris\s*)?liste|alisverise|shopping|список)/i.test(f) || /liste\w*\s+(?:ekle|yaz)$/i.test(f);
-  if (isShoppingCmd) {
-    const one = parseSingleSmartClause(txt);
-    return one ? [one] : [];
-  }
-  // Check if splitting by comma / semicolon / " ve " produces 2+ clauses that EACH contain a number
-  const parts = norm.split(/\s*[,;]\s*|\s+\b(?:ve|and|и)\b\s+/i).map(p => p.trim()).filter(Boolean);
-  if (parts.length >= 2) {
-    const numCount = parts.filter(p => /\d+/.test(p) && !/^\d+\s*(?:tl|lira)?\s*(?:benim|kendime)/i.test(qseFold(p))).length;
-    if (numCount === parts.length) {
-      const parsed = parts.map(p => parseSingleSmartClause(p)).filter(Boolean);
-      if (parsed.length >= 2) return parsed;
-    }
-  }
-  const single = parseSingleSmartClause(txt);
-  return single ? [single] : [];
-}
-
-// Context-aware example prompts (only shows enabled modules!)
-function getSmartQuickExamples() {
-  const ex = [{icon: 'fa-receipt',color: 'text-rose-500',text: '240 market nakit'}];
-  if (isFeatureEnabled('shared') && sharedState.groupId) {
-    const m0 = (typeof getOtherMembers === 'function' ? getOtherMembers()[0] : null);
-    const mName = m0 ? m0.display_name : 'Serdar';
-    ex.push({icon: 'fa-user-group',color: 'text-indigo-500',text: `600 market ${mName} ile böl`});
-  } else {
-    ex.push({icon: 'fa-handshake-simple',color: 'text-orange-500',text: "Ahmet'e 350 yemek borcum var"});
-  }
-  if (isFeatureEnabled('fxcard') && fxState.cards.length > 0) {
-    ex.push({icon: 'fa-credit-card',color: 'text-sky-500',text: `15 dolar amazon ${fxState.cards[0].name}`});
-  }
-  if (isFeatureEnabled('planner')) {
-    ex.push({icon: 'fa-calendar-check',color: 'text-emerald-600',text: 'yarın 14:30 dişçi 1 saat acil'});
-  }
-  if (isFeatureEnabled('shopping')) {
-    ex.push({icon: 'fa-basket-shopping',color: 'text-amber-600',text: 'listeye süt, yumurta, ekmek ekle'});
-  }
-  if (isFeatureEnabled('sport')) {
-    ex.push({icon: 'fa-dumbbell',color: 'text-emerald-600',text: 'bench press 80 kg 4 set 10 tekrar'});
-  }
-  if (isFeatureEnabled('kaza')) {
-    ex.push({icon: 'fa-moon',color: 'text-indigo-500',text: '1 gün kaza düştüm'});
-  }
-  return ex.slice(0,4);
-}
-
-// Compact square button beside submit inside '+' sheet
-function openSmartQuickFromAddSheet() {
-  closeAddSheet();
-  openSmartQuickModal('',false);
-}
-
-// Modal Open / Close / Voice
-function openSmartQuickModal(initialText = '',autoVoice = false) {
-  closeSharedSubview();
-  _qseEditingCtx = null;
-  const bd = document.getElementById('smart-quick-backdrop');
-  const inp = document.getElementById('qse-main-input');
-  if (!bd || !inp) return;
-  inp.value = String(initialText || '');
-  bd.classList.remove('hidden');
-  handleSmartQuickInputChange();
-  if (appLang !== 'tr') applyI18nToNode(bd);
-  if (autoVoice) {toggleSmartQuickVoice(true);}
-  else {setTimeout(() => {try {inp.focus();} catch (e) {}},120);}
-}
-function closeSmartQuickModal() {
-  stopSmartQuickVoice();
-  _qseEditingCtx = null;
-  document.getElementById('smart-quick-backdrop')?.classList.add('hidden');
-}
-function clearSmartQuickInput() {
-  const inp = document.getElementById('qse-main-input');
-  if (inp) {inp.value = '';inp.focus();}
-  _qseEditingCtx = null;
-  handleSmartQuickInputChange();
-}
-function fillSmartQuickExample(txt) {
-  const inp = document.getElementById('qse-main-input');
-  if (!inp) return;
-  inp.value = txt;
-  _qseEditingCtx = null;
-  handleSmartQuickInputChange();
-  inp.focus();
-}
-
-let _qseVoiceBaseText = '';
-let _qseVoiceManualStop = false;
-let _qseVoiceSilenceTimer = null;
-let _qseVoiceRestartTimer = null;
-let _qseVoiceRestartCount = 0;
-let _qseVoiceHeardSpeech = false;
-
-function qseClearVoiceTimers() {
-  if (_qseVoiceSilenceTimer) {clearTimeout(_qseVoiceSilenceTimer);_qseVoiceSilenceTimer = null;}
-  if (_qseVoiceRestartTimer) {clearTimeout(_qseVoiceRestartTimer);_qseVoiceRestartTimer = null;}
-}
-function qseResetVoiceSilenceTimer(ms) {
-  if (_qseVoiceSilenceTimer) clearTimeout(_qseVoiceSilenceTimer);
-  _qseVoiceSilenceTimer = setTimeout(() => {
-    if (_qseVoiceActive) stopSmartQuickVoice();
-  },ms || 4200);
-}
-function qseStartSpeechBurst(silentOnFail = false) {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const inp = document.getElementById('qse-main-input');
-  if (!SR) {
-    _qseVoiceActive = false;
-    updateSmartQuickVoiceUI(false);
-    if (inp) inp.focus();
-    if (!silentOnFail) showToast('Klavyedeki mikrofon tuşuyla doğrudan dikte edebilirsiniz','info');
-    return;
-  }
-  try {
-    const rec = new SR();
-    rec.lang = appLang === 'en' ? 'en-US' : (appLang === 'ru' ? 'ru-RU' : 'tr-TR');
-    rec.interimResults = true;
-    rec.continuous = true;
-    rec.maxAlternatives = 1;
-    let burstFinal = '';
-    _qseVoiceRec = rec;
-
-    rec.onresult = (ev) => {
-      if (!_qseVoiceActive) return;
-      let interim = '';
-      let rebuiltFinal = '';
-      for (let i = 0; i < ev.results.length; i++) {
-        const seg = String(ev.results[i][0].transcript || '').trim();
-        if (!seg) continue;
-        if (ev.results[i].isFinal) {
-          rebuiltFinal = rebuiltFinal ? (rebuiltFinal + ' ' + seg) : seg;
-        } else {
-          interim = interim ? (interim + ' ' + seg) : seg;
-        }
-      }
-      burstFinal = rebuiltFinal;
-      const combined = [_qseVoiceBaseText,burstFinal,interim].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
-      if (combined) {
-        _qseVoiceHeardSpeech = true;
-        _qseVoiceRestartCount = 0;
-        qseResetVoiceSilenceTimer(4200);
-      }
-      if (inp && combined !== inp.value) {
-        inp.value = combined;
-        handleSmartQuickInputChange();
-      }
-    };
-
-    rec.onerror = (ev) => {
-      const errCode = ev && ev.error ? ev.error : '';
-      if (errCode === 'no-speech') {
-        // Ignore transient no-speech if user is still pausing; silence timer will stop cleanly
-        return;
-      }
-      if (errCode === 'aborted') return;
-      _qseVoiceManualStop = true;
-      stopSmartQuickVoice();
-      if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
-        if (inp) inp.focus();
-        if (!silentOnFail) showToast('Mikrofon izni kapalı — klavyedeki dikte tuşunu kullanabilirsiniz','warning');
-      } else if (errCode === 'network') {
-        if (inp) inp.focus();
-        if (!silentOnFail) showToast('Ses tanıma için internet bağlantısı gerekli','warning');
-      } else if (!silentOnFail) {
-        if (inp) inp.focus();
-        showToast('Ses algılanamadı — klavye mikrofonuyla tekrar deneyin','info');
-      }
-    };
-
-    rec.onend = () => {
-      _qseVoiceRec = null;
-      if (inp && inp.value.trim()) {
-        _qseVoiceBaseText = inp.value.trim();
-      }
-      // Android Chrome often ends a burst right after a brief pause (e.g. after saying "350").
-      // Seamlessly restart while user hasn't tapped Durdur and silence timer hasn't expired!
-      if (_qseVoiceActive && !_qseVoiceManualStop && _qseVoiceRestartCount < 8) {
-        _qseVoiceRestartCount++;
-        if (_qseVoiceRestartTimer) clearTimeout(_qseVoiceRestartTimer);
-        _qseVoiceRestartTimer = setTimeout(() => {
-          if (_qseVoiceActive && !_qseVoiceManualStop) qseStartSpeechBurst(true);
-        },140);
-      } else {
-        stopSmartQuickVoice();
-      }
-    };
-
-    rec.start();
-  } catch (e) {
-    stopSmartQuickVoice();
-    if (inp) inp.focus();
-    if (!silentOnFail) showToast('Klavyedeki mikrofon tuşuyla doğrudan dikte edebilirsiniz','info');
-  }
-}
-function toggleSmartQuickVoice(silentOnFail = false) {
-  if (_qseVoiceActive) {stopSmartQuickVoice();return;}
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const inp = document.getElementById('qse-main-input');
-  if (!SR) {
-    if (inp) inp.focus();
-    if (!silentOnFail) showToast('Klavyedeki mikrofon tuşuyla doğrudan dikte edebilirsiniz','info');
-    return;
-  }
-  qseClearVoiceTimers();
-  _qseVoiceBaseText = (inp ? inp.value : '').trim();
-  _qseVoiceManualStop = false;
-  _qseVoiceRestartCount = 0;
-  _qseVoiceHeardSpeech = false;
-  _qseVoiceActive = true;
-  updateSmartQuickVoiceUI(true);
-  qseResetVoiceSilenceTimer(6500);
-  qseStartSpeechBurst(silentOnFail);
-}
-function stopSmartQuickVoice() {
-  _qseVoiceManualStop = true;
-  _qseVoiceActive = false;
-  qseClearVoiceTimers();
-  if (_qseVoiceRec) {
-    const r = _qseVoiceRec;
-    _qseVoiceRec = null;
-    try {r.onend = null;r.onerror = null;r.stop();} catch (e) {}
-  }
-  updateSmartQuickVoiceUI(false);
-}
-function updateSmartQuickVoiceUI(listening) {
-  const btn = document.getElementById('qse-mic-btn');
-  const icon = document.getElementById('qse-mic-icon');
-  const st = document.getElementById('qse-voice-status');
-  const stTxt = document.getElementById('qse-voice-status-text');
-  const badge = document.getElementById('qse-engine-badge');
-  if (btn) btn.classList.toggle('qse-mic-listening',listening);
-  if (icon) icon.className = listening ? 'fa-solid fa-stop text-xs' : 'fa-solid fa-microphone text-xs';
-  if (st) st.classList.toggle('hidden',!listening);
-  if (badge) badge.classList.toggle('hidden',listening);
-  if (stTxt && listening) stTxt.textContent = 'Dinleniyor... bitince durdurun';
-}
-
 // Gemini AI Cloud Helper (optional Supabase Edge Function: gemini-parse)
-let _qseAiSource = 'local';
 function buildGeminiUserContext() {
   return {
     today: getTodayOffset(0),
@@ -6444,68 +5683,6 @@ function buildGeminiUserContext() {
     cards: (isFeatureEnabled('fxcard') && Array.isArray(fxState.cards)) ? fxState.cards.map(c => ({id: 'fx-card-' + c.id,name: c.name,currency: 'USD'})) : [],
     groupMembers: (sharedState.groupId && Array.isArray(sharedState.members)) ? getOtherMembers().map(m => ({userId: m.user_id,name: m.display_name || 'Üye'})) : []
   };
-}
-function normalizeGeminiParsedItems(rawItems,rawText) {
-  if (!Array.isArray(rawItems)) return [];
-  const expCatIds = new Set((categories.expense || []).map(c => c.id));
-  const incCatIds = new Set((categories.income || []).map(c => c.id));
-  const out = [];
-  rawItems.forEach(r => {
-    if (!r || typeof r !== 'object') return;
-    const kind = String(r.kind || '').toLowerCase();
-    const dateVal = /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || '')) ? String(r.date) : getTodayOffset(0);
-    if (kind === 'expense' || kind === 'income') {
-      if (kind === 'income' && !isFeatureEnabled('income')) return;
-      const amt = Math.round((Number(r.amount) || 0) * 100) / 100;
-      if (!(amt > 0)) return;
-      const cur = ['TRY','USD','EUR'].includes(String(r.currency || '').toUpperCase()) ? String(r.currency).toUpperCase() : 'TRY';
-      const cat = kind === 'income'
-        ? (incCatIds.has(r.category) ? r.category : 'other_inc')
-        : (expCatIds.has(r.category) ? r.category : 'other_exp');
-      let accId = String(r.accountId || '');
-      let accName = 'Genel';let isCard = false;
-      if (accId.startsWith('fx-card-')) {const c = getCardFromAccountValue(accId);if (c) {accName = c.name;isCard = true;} else accId = '';}
-      else if (accId) {const a = accounts.find(x => x.id === accId);if (a) accName = a.name;else accId = '';}
-      else {const pv = getPrimaryAccountValue();const pc = getCardFromAccountValue(pv);const pa = accounts.find(x => x.id === pv) || accounts[0];if (pc) {accId = 'fx-card-' + pc.id;accName = pc.name;isCard = true;} else if (pa) {accId = pa.id;accName = pa.name;}}
-      const splitPeople = Array.isArray(r.splitPeople) ? r.splitPeople.map(sp => {
-        const nm = String(sp && (sp.name || sp) || '').trim();
-        if (!nm) return null;
-        const m = (sharedState.members || []).find(x => x.user_id !== sharedState.userId && (x.user_id === sp.userId || qseTokenMatches(nm,x.display_name || '')));
-        return {name: m ? m.display_name : nm,userId: m ? m.user_id : null,inGroup: !!m};
-      }).filter(Boolean) : [];
-      const shareToGroup = splitPeople.length > 0 && isFeatureEnabled('shared') && !!sharedState.groupId && splitPeople.some(p => p.inGroup);
-      const personalExtra = (splitPeople.length > 0 && Number(r.personalExtra) > 0 && Number(r.personalExtra) < amt) ? Math.round(Number(r.personalExtra) * 100) / 100 : 0;
-      out.push({kind,amount: amt,currency: cur,date: dateVal,category: cat,accountId: accId,accountName: accName,isCard,recurring: !!r.recurring,title: String(r.title || '').trim() || getCategoryDetails(kind,cat).name,splitPeople,shareToGroup,personalExtra,raw: rawText});
-    } else if (kind === 'debt') {
-      const amt = Math.round((Number(r.amount) || 0) * 100) / 100;
-      const pName = String(r.personName || '').trim();
-      if (!(amt > 0) || !pName) return;
-      const m = (sharedState.members || []).find(x => x.user_id !== sharedState.userId && (x.user_id === r.memberUserId || qseTokenMatches(pName,x.display_name || '')));
-      const cat = expCatIds.has(r.category) ? r.category : 'debt_payment';
-      const debtType = r.debtType === 'receivable' ? 'receivable' : 'payable';
-      out.push({kind: 'debt',debtType,amount: amt,currency: 'TRY',date: dateVal,personName: m ? m.display_name : pName,memberUserId: m ? m.user_id : null,category: cat,reason: String(r.reason || r.title || (debtType === 'receivable' ? 'Özel Alacak' : 'Özel Borç')).trim(),accountId: accounts[0]?.id || '',accountName: accounts[0]?.name || 'Genel',title: String(r.reason || pName).trim(),raw: rawText});
-    } else if (kind === 'transfer' && isFeatureEnabled('transfer')) {
-      const amt = Math.round((Number(r.amount) || 0) * 100) / 100;
-      const fMeta = getEndpointMeta(String(r.fromEndpoint || ''));
-      const tMeta = getEndpointMeta(String(r.toEndpoint || ''));
-      if (amt > 0 && fMeta && tMeta && fMeta.endpoint !== tMeta.endpoint) {
-        out.push({kind: 'transfer',amount: amt,currency: ['TRY','USD','EUR'].includes(String(r.currency || '').toUpperCase()) ? String(r.currency).toUpperCase() : 'TRY',date: dateVal,fromEndpoint: fMeta.endpoint,fromName: fMeta.name,toEndpoint: tMeta.endpoint,toName: tMeta.name,title: `${fMeta.name} → ${tMeta.name}`,raw: rawText});
-      }
-    } else if (kind === 'plan' && isFeatureEnabled('planner')) {
-      const t = String(r.title || '').trim();if (!t) return;
-      out.push({kind: 'plan',title: t,date: dateVal,time: /^\d{2}:\d{2}$/.test(String(r.time || '')) ? String(r.time) : '',durationMin: Math.max(0,parseInt(r.durationMin || 0,10)),priority: ['high','normal','low'].includes(r.priority) ? r.priority : 'normal',raw: rawText});
-    } else if (kind === 'shopping' && isFeatureEnabled('shopping')) {
-      const its = Array.isArray(r.items) ? r.items.map(x => String(x || '').trim()).filter(Boolean) : [];
-      if (its.length) out.push({kind: 'shopping',items: its,title: its.join(', '),raw: rawText});
-    } else if (kind === 'idea' && isFeatureEnabled('planner')) {
-      const t = String(r.title || '').trim();if (!t) return;
-      out.push({kind: 'idea',title: t,durationMin: Math.max(0,parseInt(r.durationMin || 0,10)),raw: rawText});
-    } else if (kind === 'sport' && isFeatureEnabled('sport')) {
-      const nm = String(r.name || r.title || '').trim();if (!nm) return;
-      out.push({kind: 'sport',name: nm,sportType: r.sportType || 'weight',weightKg: Math.max(0,Number(r.weightKg) || 0),sets: Math.max(0,parseInt(r.sets || 0,10)),reps: Math.max(0,parseInt(r.reps || 0,10)),durationMin: Math.max(0,parseInt(r.durationMin || 0,10)),date: dateVal,title: nm,raw: rawText});
-    }
-  });
-  return out;
 }
 async function invokeGeminiParseEndpoint(payload) {
   if (!isSharedConfigured()) throw new Error('Supabase bağlantısı ayarlı değil');
@@ -6556,55 +5733,12 @@ async function invokeGeminiParseEndpoint(payload) {
     });
   }
 }
-async function parseSmartQuickWithGemini() {
-  const inp = document.getElementById('qse-main-input');
-  const txt = (inp ? inp.value : '').trim();
-  if (!txt) return showToast('Önce bir cümle yazın veya söyleyin','warning');
-  if (isAppOffline()) return showToast('Gemini ile çözmek için internet bağlantısı gerekli','warning');
-  const btn = document.getElementById('qse-gemini-btn');
-  const icon = document.getElementById('qse-gemini-icon');
-  const lbl = document.getElementById('qse-gemini-lbl');
-  if (btn) btn.disabled = true;
-  if (icon) icon.className = 'fa-solid fa-circle-notch fa-spin text-[10px]';
-  if (lbl) lbl.textContent = 'Çözülüyor...';
-  try {
-    const data = await invokeGeminiParseEndpoint({mode: 'text',text: txt,context: buildGeminiUserContext()});
-    const normalized = normalizeGeminiParsedItems(data && data.items,txt);
-    if (!normalized.length) {
-      showToast('Gemini net bir kayıt çıkaramadı — cümleyi biraz açın','info');
-    } else {
-      _qseParsedItems = normalized;
-      _qseAiSource = 'gemini';
-      _qseEditingCtx = null;
-      renderSmartQuickPreview();
-      showToast(`Gemini ${normalized.length} kayıt çözdü`,'success');
-    }
-  } catch (err) {
-    const status = err && err.status;
-    const msg = String((err && (err.message || err.msg)) || err || '');
-    if (status === 404) {
-      showToast('Gemini Edge Function (gemini-parse) henüz Supabase üzerinde kurulmamış','warning');
-    } else if (status === 401 || status === 403) {
-      showToast('Yetki hatası (401): Supabase Settings > Verify JWT seçeneğini kapatın','warning');
-    } else if (status === 429) {
-      showToast('Gemini ücretsiz kota limiti dolu — 1 dakika sonra tekrar deneyin','warning');
-    } else if (/failed to fetch|load failed|networkerror/i.test(msg)) {
-      showToast('Bağlantı/CORS hatası — gemini-parse kodunun deploy edildiğinden emin olun','warning');
-    } else {
-      showToast('Gemini hatası: ' + msg.slice(0,110),'error');
-    }
-  } finally {
-    if (btn) btn.disabled = false;
-    if (icon) icon.className = 'fa-solid fa-wand-magic-sparkles text-[10px]';
-    if (lbl) lbl.textContent = 'Gemini';
-  }
-}
 async function scanReceiptWithGemini() {
   if (!pendingTxReceiptDataUrl) return showToast('Önce bir fiş fotoğrafı seçin','warning');
   if (isAppOffline()) return showToast('Fiş okumak için internet bağlantısı gerekli','warning');
-  const btns = [document.getElementById('btn-scan-receipt-ai'),document.getElementById('btn-scan-personal-receipt-ai')].filter(Boolean);
-  const icons = [document.getElementById('btn-scan-receipt-ai-icon'),document.getElementById('btn-scan-personal-receipt-icon')].filter(Boolean);
-  const lbls = [document.getElementById('btn-scan-receipt-ai-lbl'),document.getElementById('btn-scan-personal-receipt-lbl')].filter(Boolean);
+  const btns = [document.getElementById('btn-scan-receipt-ai'),document.getElementById('btn-scan-personal-receipt-ai'),document.getElementById('btn-scan-inline-receipt-ai')].filter(Boolean);
+  const icons = [document.getElementById('btn-scan-receipt-ai-icon'),document.getElementById('btn-scan-personal-receipt-icon'),document.getElementById('btn-scan-inline-receipt-icon')].filter(Boolean);
+  const lbls = [document.getElementById('btn-scan-receipt-ai-lbl'),document.getElementById('btn-scan-personal-receipt-lbl'),document.getElementById('btn-scan-inline-receipt-lbl')].filter(Boolean);
   btns.forEach(b => b.disabled = true);
   icons.forEach(ic => ic.className = 'fa-solid fa-circle-notch fa-spin text-[9px]');
   lbls.forEach(lb => lb.textContent = 'Okunuyor...');
@@ -6619,7 +5753,7 @@ async function scanReceiptWithGemini() {
     if (amtEl) amtEl.value = Math.round(Number(item.amount) * 100) / 100;
     if (item.title) {
       const dtog = document.getElementById('tx-desc-toggle');
-      if (dtog) {dtog.checked = true;toggleDescField(true);}
+      if (dtog) {dtog.checked = true;toggleDescField(false);}
       const tEl = document.getElementById('tx-title');
       if (tEl) tEl.value = String(item.title).trim().slice(0,60);
     }
@@ -6663,464 +5797,298 @@ async function scanReceiptWithGemini() {
 }
 
 
-async function handleQseReceiptFile(input) {
-  const file = input && input.files && input.files[0];
-  if (!file) return;
-  input.value = '';
-  if (isAppOffline()) return showToast('Fiş okumak için internet bağlantısı gerekli','warning');
-  const camIcon = document.getElementById('qse-cam-icon');
-  if (camIcon) camIcon.className = 'fa-solid fa-circle-notch fa-spin text-xs';
-  try {
-    const dataUrl = await compressImageToDataUrl(file);
-    const data = await invokeGeminiParseEndpoint({mode: 'receipt',imageDataUrl: dataUrl,context: buildGeminiUserContext()});
-    const normalized = normalizeGeminiParsedItems(data && data.items,'Fiş');
-    if (!normalized.length) {
-      showToast('Fişten tutar okunamadı — daha net fotoğraf deneyin','warning');
-      return;
-    }
-    const inp = document.getElementById('qse-main-input');
-    if (inp) inp.value = `${normalized[0].amount} ${normalized[0].title}`;
-    _qseParsedItems = normalized;
-    _qseAiSource = 'gemini';
-    _qseEditingCtx = null;
-    const clr = document.getElementById('qse-clear-btn');
-    if (clr) clr.classList.remove('hidden');
-    renderSmartQuickPreview();
-    showToast(`Fiş okundu: ${normalized[0].title} (${formatCurrency(normalized[0].amount)})`,'success');
-  } catch (err) {
-    const status = err && err.status;
-    const msg = String((err && (err.message || err.msg)) || err || '');
-    if (status === 404) showToast('Fiş okuma için gemini-parse Edge Function kurulmalı','warning');
-    else if (status === 401 || status === 403) showToast('Yetki hatası (401): Supabase Settings > Verify JWT seçeneğini kapatın','warning');
-    else if (status === 429) showToast('Gemini ücretsiz kota limiti dolu — 1 dakika sonra tekrar deneyin','warning');
-    else if (/failed to fetch|load failed|networkerror/i.test(msg)) showToast('Bağlantı/CORS hatası — gemini-parse kodunun deploy edildiğinden emin olun','warning');
-    else showToast('Fiş okunamadı: ' + msg.slice(0,110),'error');
-  } finally {
-    if (camIcon) camIcon.className = 'fa-solid fa-camera text-xs';
-  }
-}
 
-// Android PWA Shortcuts, Share Target (Gemini -> Cio) & URL Query Bridge (?quick=...&autosave=1)
-function handleSmartQuickUrlParamsOnBoot() {
-  try {
-    const sp = new URLSearchParams(location.search || '');
-    const qParam = (sp.get('quick') || '').trim();
-    const shareTitle = (sp.get('share_title') || '').trim();
-    const shareText = (sp.get('share_text') || '').trim();
-    const autoSave = sp.get('autosave') === '1' || sp.get('auto') === '1';
-    if (!qParam && !shareText && !shareTitle) return;
-    // Clean URL immediately so page reload won't re-run
-    try {history.replaceState(null,'',location.pathname + (location.hash || ''));} catch (e) {}
-    if (qParam === 'voice') {
-      openSmartQuickModal('',true);
-      return;
-    }
-    if (qParam === 'add') {
-      openAddSheet('expense');
-      return;
-    }
-    const incomingText = qParam || [shareTitle,shareText].filter(Boolean).join(' ').trim();
-    if (!incomingText) return;
-    if (autoSave) {
-      const parsed = parseSmartQuickInput(incomingText);
-      if (parsed.length > 0) {
-        _qseParsedItems = parsed;
-        commitSmartQuickEntries();
-        return;
+// ============================================================================
+// v5.8 Local Receipts Storage (IndexedDB — Phone Only, Zero Cloud/Supabase Load)
+// ============================================================================
+const LOCAL_RECEIPTS_DB_NAME = 'cio_local_receipts_db';
+const LOCAL_RECEIPTS_STORE = 'receipts';
+let _editingLocalReceiptRemoved = false;
+
+function openLocalReceiptsDb() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB desteklenmiyor'));
+    const req = indexedDB.open(LOCAL_RECEIPTS_DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(LOCAL_RECEIPTS_STORE)) {
+        db.createObjectStore(LOCAL_RECEIPTS_STORE, { keyPath: 'id' });
       }
-    }
-    openSmartQuickModal(incomingText,false);
-  } catch (e) {}
-}
-
-// Live preview rendering & inline chip editor
-function handleSmartQuickInputChange() {
-  const inp = document.getElementById('qse-main-input');
-  const val = inp ? inp.value : '';
-  const clr = document.getElementById('qse-clear-btn');
-  if (clr) clr.classList.toggle('hidden',!val.trim());
-  _qseAiSource = 'local';
-  _qseParsedItems = parseSmartQuickInput(val);
-  _qseEditingCtx = null;
-  renderSmartQuickPreview();
-}
-
-function openQseChipEditor(idx,field) {
-  if (_qseEditingCtx && _qseEditingCtx.idx === idx && _qseEditingCtx.field === field) {_qseEditingCtx = null;}
-  else {_qseEditingCtx = {idx,field};}
-  renderSmartQuickPreview();
-}
-function updateQseItemField(idx,field,val) {
-  const it = _qseParsedItems[idx];
-  if (!it) return;
-  if (field === 'category') {
-    it.category = val;
-    if (it.kind === 'expense' && it.title) qseLearnCategoryMapping(it.title,val);
-  } else if (field === 'account') {
-    if (!val) {it.accountId = '';it.accountName = 'Genel';it.isCard = false;}
-    else if (String(val).startsWith('fx-card-')) {
-      const c = getCardFromAccountValue(val);
-      it.accountId = val;it.accountName = c ? c.name : 'Kart';it.isCard = true;
-    } else {
-      const a = accounts.find(x => x.id === val);
-      it.accountId = val;it.accountName = a ? a.name : 'Hesap';it.isCard = false;
-    }
-  } else if (field === 'date') {
-    it.date = val;
-  } else if (field === 'kind') {
-    if (val === 'income' && isFeatureEnabled('income')) {it.kind = 'income';it.category = qseDetectCategory(it.raw,'income');}
-    else if (val === 'expense') {it.kind = 'expense';it.category = qseDetectCategory(it.raw,'expense');}
-  } else if (field === 'recurring') {
-    it.recurring = !it.recurring;
-  }
-  _qseEditingCtx = null;
-  renderSmartQuickPreview();
-}
-
-function renderSmartQuickPreview() {
-  const area = document.getElementById('qse-preview-area');
-  const gemBtn = document.getElementById('qse-gemini-btn');
-  const engBadge = document.getElementById('qse-engine-badge');
-  const rawTxtNow = (document.getElementById('qse-main-input')?.value || '').trim();
-  if (gemBtn) gemBtn.classList.toggle('hidden',!rawTxtNow);
-  if (engBadge) engBadge.textContent = !rawTxtNow ? 'Sesle söyle veya yaz' : (_qseAiSource === 'gemini' ? 'Gemini AI ile çözüldü' : 'Yerel motor • Anlık');
-  const editor = document.getElementById('qse-chip-editor');
-  const actBar = document.getElementById('qse-actions-bar');
-  const toFormBtn = document.getElementById('qse-to-form-btn');
-  const commitLbl = document.getElementById('qse-commit-label');
-  if (!area) return;
-
-  if (!_qseParsedItems.length) {
-    const rawVal = (document.getElementById('qse-main-input')?.value || '').trim();
-    const examples = getSmartQuickExamples();
-    area.innerHTML = rawVal
-      ? '<div class="qse-card text-center py-4 space-y-2"><p class="text-xs font-extrabold text-slate-700">Karmaşık bir cümle mi yazdınız?</p><p class="text-[10.5px] text-slate-400">Tutar/görev ekleyin veya alttaki <strong>Gemini</strong> butonunu deneyin.</p></div>'
-      : `<div class="space-y-2"><p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-0.5">Hızlı Örnekler (Dokunup Deneyin)</p><div class="flex flex-wrap gap-1.5">${examples.map(ex => `<button type="button" onclick="fillSmartQuickExample('${escJs(ex.text)}')" class="qse-example-pill"><i class="fa-solid ${ex.icon} ${ex.color} text-[11px] shrink-0"></i><span>${escHtml(ex.text)}</span></button>`).join('')}</div></div>`;
-    if (editor) {editor.classList.add('hidden');editor.innerHTML = '';}
-    if (actBar) actBar.classList.add('hidden');
-    if (appLang !== 'tr') applyI18nToNode(area);
-    return;
-  }
-
-  const formatDateChip = (iso) => {if (!iso || iso === getTodayOffset(0)) return 'Bugün';if (iso === getTodayOffset(-1)) return 'Dün';if (iso === getTodayOffset(1)) return 'Yarın';return iso;};
-
-  area.innerHTML = _qseParsedItems.map((it,idx) => {
-    const chips = [];
-    if (it.kind === 'expense' || it.kind === 'income') {
-      const isInc = it.kind === 'income';
-      const cat = getCategoryDetails(it.kind,it.category);
-      const amtTxt = it.currency && it.currency !== 'TRY' ? `${Number(it.amount).toFixed(2)} ${it.currency}` : formatCurrency(it.amount);
-      chips.push(`<button type="button" onclick="openQseChipEditor(${idx},'kind')" class="qse-chip qse-chip-editable"><i class="fa-solid ${isInc ? 'fa-arrow-trend-up text-emerald-600' : 'fa-arrow-trend-down text-rose-600'} text-[9.5px]"></i><span>${isInc ? 'Gelir' : 'Gider'}</span></button>`);
-      chips.push(`<span class="qse-chip tabular-nums font-extrabold">${escHtml(amtTxt)}</span>`);
-      chips.push(`<button type="button" onclick="openQseChipEditor(${idx},'category')" class="qse-chip qse-chip-editable"><i class="fa-solid ${cat.icon} text-[9.5px]" style="color:${cat.color}"></i><span>${escHtml(cat.name)}</span><i class="fa-solid fa-chevron-down text-[7.5px] text-slate-400"></i></button>`);
-      if (accounts.length > 0 || (isFeatureEnabled('fxcard') && fxState.cards.length > 0)) {
-        chips.push(`<button type="button" onclick="openQseChipEditor(${idx},'account')" class="qse-chip qse-chip-editable"><i class="fa-solid ${it.isCard ? 'fa-credit-card text-sky-600' : 'fa-wallet text-slate-500'} text-[9.5px]"></i><span>${escHtml(it.accountName || 'Genel')}</span><i class="fa-solid fa-chevron-down text-[7.5px] text-slate-400"></i></button>`);
-      }
-      chips.push(`<button type="button" onclick="openQseChipEditor(${idx},'date')" class="qse-chip qse-chip-editable"><i class="fa-solid fa-calendar text-slate-400 text-[9px]"></i><span>${escHtml(formatDateChip(it.date))}</span></button>`);
-      if (it.recurring) chips.push(`<button type="button" onclick="updateQseItemField(${idx},'recurring')" class="qse-chip qse-chip-editable"><i class="fa-solid fa-repeat text-violet-500 text-[9px]"></i><span>Abonelik</span></button>`);
-      if (it.splitPeople && it.splitPeople.length > 0) {
-        const pool = Math.max(0,it.amount - (it.personalExtra || 0));
-        const per = pool / (it.splitPeople.length + 1);
-        const namesStr = it.splitPeople.map(p => p.name).join(', ');
-        chips.push(`<span class="qse-chip"><i class="fa-solid fa-user-group text-indigo-500 text-[9.5px]"></i><span>${escHtml(namesStr)} • ${formatCurrency(per)}/kişi</span></span>`);
-        if (it.personalExtra > 0) chips.push(`<span class="qse-chip"><i class="fa-solid fa-user text-amber-600 text-[9px]"></i><span>+${formatCurrency(it.personalExtra)} kendime</span></span>`);
-      }
-      const offlineWarn = (it.shareToGroup && isAppOffline()) ? '<p class="text-[10px] font-semibold text-amber-700 mt-1.5">Çevrimdışısınız: harcama yerel borç defterine bölüştürülerek kaydedilecek.</p>' : '';
-      return `<div class="qse-card space-y-2"><p class="text-xs font-extrabold text-slate-900 truncate">${escHtml(it.title)}</p><div class="flex flex-wrap gap-1.5">${chips.join('')}</div>${offlineWarn}</div>`;
-    }
-    if (it.kind === 'transfer') {
-      return `<div class="qse-card space-y-2"><p class="text-xs font-extrabold text-slate-900">${escHtml(it.fromName)} → ${escHtml(it.toName)}</p><div class="flex flex-wrap gap-1.5"><span class="qse-chip"><i class="fa-solid fa-right-left text-indigo-600 text-[9.5px]"></i>Transfer</span><span class="qse-chip tabular-nums font-extrabold">${formatCurrency(it.amount)}</span><span class="qse-chip">${escHtml(formatDateChip(it.date))}</span></div></div>`;
-    }
-    if (it.kind === 'debt') {
-      const cat = getCategoryDetails('expense',it.category);
-      const dirLbl = it.debtType === 'receivable' ? 'Alacağım (+)' : 'Borcum (-)';
-      const syncLbl = (it.memberUserId && !isAppOffline()) ? 'Ortak Özel Senkron' : 'Yerel Borç Defteri';
-      return `<div class="qse-card space-y-2"><p class="text-xs font-extrabold text-slate-900">${escHtml(it.personName)} • ${escHtml(it.reason)}</p><div class="flex flex-wrap gap-1.5"><span class="qse-chip"><i class="fa-solid fa-handshake-simple text-orange-500 text-[9.5px]"></i>${dirLbl}</span><span class="qse-chip tabular-nums font-extrabold">${formatCurrency(it.amount)}</span><button type="button" onclick="openQseChipEditor(${idx},'category')" class="qse-chip qse-chip-editable"><i class="fa-solid ${cat.icon} text-[9.5px]" style="color:${cat.color}"></i><span>${escHtml(cat.name)}</span></button><span class="qse-chip"><i class="fa-solid fa-lock text-amber-500 text-[9px]"></i>${syncLbl}</span></div></div>`;
-    }
-    if (it.kind === 'plan') {
-      const pLbl = it.priority === 'high' ? 'Acil' : (it.priority === 'low' ? 'Düşük' : 'Normal');
-      return `<div class="qse-card space-y-2"><p class="text-xs font-extrabold text-slate-900">${escHtml(it.title)}</p><div class="flex flex-wrap gap-1.5"><span class="qse-chip"><i class="fa-solid fa-calendar-check text-sky-600 text-[9.5px]"></i>Plan Görevi</span><span class="qse-chip">${escHtml(formatDateChip(it.date))}</span>${it.time ? `<span class="qse-chip"><i class="fa-solid fa-clock text-slate-400 text-[9px]"></i>${escHtml(it.time)}</span>` : ''}${it.durationMin > 0 ? `<span class="qse-chip">${it.durationMin} dk</span>` : ''}<span class="qse-chip">${pLbl}</span></div></div>`;
-    }
-    if (it.kind === 'shopping') {
-      return `<div class="qse-card space-y-2"><p class="text-xs font-extrabold text-slate-900">Alışveriş Listesine Ekle (${it.items.length} ürün)</p><div class="flex flex-wrap gap-1.5">${it.items.map(s => `<span class="qse-chip"><i class="fa-solid fa-basket-shopping text-amber-600 text-[9px]"></i>${escHtml(s)}</span>`).join('')}</div></div>`;
-    }
-    if (it.kind === 'idea') {
-      return `<div class="qse-card space-y-2"><p class="text-xs font-extrabold text-slate-900">${escHtml(it.title)}</p><div class="flex flex-wrap gap-1.5"><span class="qse-chip"><i class="fa-solid fa-lightbulb text-amber-500 text-[9.5px]"></i>Fikir Havuzu</span>${it.durationMin > 0 ? `<span class="qse-chip">${it.durationMin} dk</span>` : ''}</div></div>`;
-    }
-    if (it.kind === 'sport') {
-      return `<div class="qse-card space-y-2"><p class="text-xs font-extrabold text-slate-900">${escHtml(it.name)}</p><div class="flex flex-wrap gap-1.5"><span class="qse-chip"><i class="fa-solid fa-dumbbell text-emerald-600 text-[9.5px]"></i>Spor</span>${it.weightKg > 0 ? `<span class="qse-chip">${it.weightKg} kg</span>` : ''}${it.sets > 0 ? `<span class="qse-chip">${it.sets} set</span>` : ''}${it.reps > 0 ? `<span class="qse-chip">${it.reps} tekrar</span>` : ''}${it.durationMin > 0 ? `<span class="qse-chip">${it.durationMin} dk</span>` : ''}<span class="qse-chip">${escHtml(formatDateChip(it.date))}</span></div></div>`;
-    }
-    return `<div class="qse-card space-y-2"><p class="text-xs font-extrabold text-slate-900">${escHtml(it.title)}</p><div class="flex flex-wrap gap-1.5"><span class="qse-chip"><i class="fa-solid fa-moon text-indigo-500 text-[9.5px]"></i>İbadet &amp; Kaza</span></div></div>`;
-  }).join('');
-
-  // Render inline chip editor if active
-  if (editor) {
-    if (_qseEditingCtx && _qseParsedItems[_qseEditingCtx.idx]) {
-      const {idx,field} = _qseEditingCtx;
-      const it = _qseParsedItems[idx];
-      let edHtml = '';
-      if (field === 'category') {
-        const list = (it.kind === 'income' ? categories.income : categories.expense) || [];
-        edHtml = `<p class="text-[10px] font-extrabold text-slate-500 uppercase">Kategori Seç (Sistem bu kelimeyi öğrenir)</p><div class="flex flex-wrap gap-1.5">${list.map(c => `<button type="button" onclick="updateQseItemField(${idx},'category','${escJs(c.id)}')" class="qse-chip ${it.category === c.id ? 'border-emerald-500 text-emerald-700' : ''}"><i class="fa-solid ${c.icon} text-[9.5px]" style="color:${c.color}"></i>${escHtml(c.name)}</button>`).join('')}</div>`;
-      } else if (field === 'account') {
-        const opts = [...accounts.map(a => ({id: a.id,name: a.name,icon: 'fa-wallet'})),...(isFeatureEnabled('fxcard') ? fxState.cards.map(c => ({id: 'fx-card-' + c.id,name: c.name,icon: 'fa-credit-card'})) : []),{id: '',name: 'Hesap seçmeden (Genel)',icon: 'fa-circle-minus'}];
-        edHtml = `<p class="text-[10px] font-extrabold text-slate-500 uppercase">Hesap veya Kart Seç</p><div class="flex flex-wrap gap-1.5">${opts.map(o => `<button type="button" onclick="updateQseItemField(${idx},'account','${escJs(o.id)}')" class="qse-chip ${it.accountId === o.id ? 'border-emerald-500 text-emerald-700' : ''}"><i class="fa-solid ${o.icon} text-[9.5px] text-slate-500"></i>${escHtml(o.name)}</button>`).join('')}</div>`;
-      } else if (field === 'date') {
-        edHtml = `<p class="text-[10px] font-extrabold text-slate-500 uppercase">Tarih Seç</p><div class="flex items-center gap-1.5 flex-wrap"><button type="button" onclick="updateQseItemField(${idx},'date','${getTodayOffset(0)}')" class="qse-chip">Bugün</button><button type="button" onclick="updateQseItemField(${idx},'date','${getTodayOffset(-1)}')" class="qse-chip">Dün</button><button type="button" onclick="updateQseItemField(${idx},'date','${getTodayOffset(1)}')" class="qse-chip">Yarın</button><input type="date" value="${escHtml(it.date || getTodayOffset(0))}" onchange="updateQseItemField(${idx},'date',this.value)" class="px-2 py-1 rounded-xl bg-white border border-slate-200 text-[10.5px] font-bold"></div>`;
-      } else if (field === 'kind') {
-        edHtml = `<p class="text-[10px] font-extrabold text-slate-500 uppercase">İşlem Türü</p><div class="flex gap-1.5"><button type="button" onclick="updateQseItemField(${idx},'kind','expense')" class="qse-chip">Gider</button>${isFeatureEnabled('income') ? `<button type="button" onclick="updateQseItemField(${idx},'kind','income')" class="qse-chip">Gelir</button>` : ''}</div>`;
-      }
-      editor.innerHTML = edHtml;
-      editor.classList.toggle('hidden',!edHtml);
-    } else {editor.classList.add('hidden');editor.innerHTML = '';}
-  }
-
-  if (actBar) actBar.classList.remove('hidden');
-  const canToForm = _qseParsedItems.length === 1 && ['expense','income','transfer','plan','idea'].includes(_qseParsedItems[0].kind);
-  if (toFormBtn) toFormBtn.classList.toggle('hidden',!canToForm);
-  if (commitLbl) commitLbl.textContent = _qseParsedItems.length > 1 ? `Hepsini Kaydet (${_qseParsedItems.length})` : 'Onayla & Kaydet';
-  if (appLang !== 'tr') applyI18nToNode(document.getElementById('smart-quick-backdrop'));
-}
-
-// Transfer parsed item into standard '+' form for full customization
-function applySmartQuickToForm() {
-  if (_qseParsedItems.length !== 1) return;
-  const it = _qseParsedItems[0];
-  closeSmartQuickModal();
-  if (it.kind === 'expense' || it.kind === 'income' || it.kind === 'transfer') {
-    openAddSheet(it.kind);
-    if (it.kind === 'transfer') {
-      document.getElementById('tx-amount').value = it.amount;
-      document.getElementById('tx-date').value = it.date || getTodayOffset(0);
-      const fSel = document.getElementById('tx-transfer-from');const tSel = document.getElementById('tx-transfer-to');
-      if (fSel) fSel.value = it.fromEndpoint;
-      if (tSel) tSel.value = it.toEndpoint;
-      syncTransferCurrency();updateTransferPreview();
-      return;
-    }
-    document.getElementById('tx-amount').value = it.amount;
-    document.getElementById('tx-date').value = it.date || getTodayOffset(0);
-    const catSel = document.getElementById('tx-category');
-    if (catSel) catSel.value = it.category;
-    if (it.title) {document.getElementById('tx-desc-toggle').checked = true;toggleDescField(true);document.getElementById('tx-title').value = it.title;}
-    if (it.accountId) syncAccountDropdown(it.accountId);
-    if (it.currency && it.currency !== 'TRY') {document.getElementById('tx-currency').value = it.currency;syncTransactionCurrency(true);}
-    if (it.recurring) document.getElementById('tx-recurring').checked = true;
-    if (it.kind === 'expense' && it.splitPeople && it.splitPeople.length > 0) {
-      document.getElementById('tx-is-shared-debt').checked = true;
-      if (it.shareToGroup && !isAppOffline()) document.getElementById('tx-share-to-group').checked = true;
-      toggleSharedDebtFields();
-      const listEl = document.getElementById('tx-shared-people-list');
-      if (listEl) listEl.innerHTML = '';
-      const pool = Math.max(0,it.amount - (it.personalExtra || 0));
-      const each = Math.round((pool / (it.splitPeople.length + 1)) * 100) / 100;
-      it.splitPeople.forEach(p => addSharedPersonRow(p.name,p.userId || '',each,!p.inGroup));
-      if (it.personalExtra > 0) {
-        togglePersonalExtraRow(true);
-        const pInp = document.getElementById('tx-personal-extra-amt');
-        if (pInp) {pInp.value = it.personalExtra;if (typeof handlePersonalExtraAmtInput === 'function') handlePersonalExtraAmtInput();}
-      }
-      updateSharedSplitSummary();
-    }
-    if (typeof updateTxMetaSummary === 'function') updateTxMetaSummary();
-    if (typeof updateSubmitButtonLabel === 'function') updateSubmitButtonLabel();
-  } else if (it.kind === 'plan' || it.kind === 'idea') {
-    openAddSheet('planner');
-    if (typeof selectPlannerQuickKind === 'function') selectPlannerQuickKind(it.kind);
-    if (it.kind === 'plan') {
-      const t = document.getElementById('qadd-plan-title');if (t) t.value = it.title;
-      const d = document.getElementById('qadd-plan-date');if (d) d.value = it.date || getTodayOffset(0);
-      const tm = document.getElementById('qadd-plan-time');if (tm && it.time) tm.value = it.time;
-      const pr = document.getElementById('qadd-plan-prio');if (pr) pr.value = it.priority || 'normal';
-    } else {
-      const t = document.getElementById('qadd-idea-title');if (t) t.value = it.title;
-    }
-  }
-}
-
-// Execute & Save parsed entries with Undo support!
-async function commitSmartQuickEntries() {
-  if (!_qseParsedItems.length) return;
-  const items = [..._qseParsedItems];
-  closeSmartQuickModal();
-
-  const createdTxIds = [];
-  const createdDebtIds = [];
-  const createdShopIds = [];
-  const createdTaskIds = [];
-  const createdIdeaIds = [];
-  const createdSportIds = [];
-  let savedCount = 0;
-  let lastMsg = '';
-
-  for (let i = 0; i < items.length; i++) {
-    const it = items[i];
-    const baseId = Date.now() + i * 17;
-
-    if (it.kind === 'expense' || it.kind === 'income') {
-      const cur = it.currency || 'TRY';
-      const usdR = Number(fxState.usdRate) || 34.5;
-      const eurR = Number(fxState.eurRate) || Math.round(usdR * 1.08 * 100) / 100;
-      const exRate = cur === 'TRY' ? 1 : (cur === 'USD' ? usdR : eurR);
-      const posCard = (it.kind === 'expense' && it.isCard) ? getCardFromAccountValue(it.accountId) : null;
-      const accObj = (!posCard && it.accountId) ? accounts.find(a => a.id === it.accountId) : null;
-      const pmName = posCard ? posCard.name : (accObj ? accObj.name : 'Genel');
-      const totalEntered = Number(it.amount || 0);
-      const extraEntered = (it.kind === 'expense' && it.splitPeople && it.splitPeople.length > 0 && it.personalExtra > 0 && it.personalExtra < totalEntered) ? Number(it.personalExtra) : 0;
-      const mainEntered = Math.max(0,Math.round((totalEntered - extraEntered) * 100) / 100);
-      const mainTry = Math.round(mainEntered * exRate * 100) / 100;
-      let posCharge = null;
-      if (posCard) {
-        const feePct = getCardPosFee(posCard);
-        const baseUsd = cur === 'USD' ? mainEntered : (mainTry / usdR);
-        const feeUsd = Math.round(baseUsd * (feePct / 100) * 100) / 100;
-        const totUsd = Math.round((baseUsd + feeUsd) * 100) / 100;
-        posCharge = {feePct,baseUsd,feeUsd,totalUsd: totUsd,totalTry: Math.round(totUsd * usdR * 100) / 100};
-      }
-      const txObj = {
-        id: baseId,type: it.kind,title: it.title,
-        amount: posCharge ? posCharge.totalTry : mainTry,
-        date: it.date || getTodayOffset(0),category: it.category,
-        paymentMethod: pmName,accountId: posCard ? ('fx-card-' + posCard.id) : (accObj ? accObj.id : null),
-        currency: cur,originalAmount: mainEntered,exchangeRate: exRate,recurring: !!it.recurring,
-        isPos: !!posCharge,cardId: posCharge ? posCard.id : undefined,
-        posFeePercent: posCharge ? posCharge.feePct : undefined,posFeeUsd: posCharge ? posCharge.feeUsd : undefined,
-        posBaseUsd: posCharge ? posCharge.baseUsd : undefined,usdAmount: posCharge ? posCharge.totalUsd : undefined
-      };
-      transactions.unshift(txObj);
-      createdTxIds.push(txObj.id);
-      if (extraEntered > 0) {
-        const extraTry = Math.round(extraEntered * exRate * 100) / 100;
-        const extraTx = {
-          id: baseId + 1,type: 'expense',title: `${it.title} (Kişisel)`,amount: extraTry,
-          date: txObj.date,category: txObj.category,paymentMethod: pmName,accountId: txObj.accountId,
-          currency: cur,originalAmount: extraEntered,exchangeRate: exRate,recurring: false
-        };
-        transactions.unshift(extraTx);
-        createdTxIds.push(extraTx.id);
-      }
-      if (it.kind === 'expense' && it.splitPeople && it.splitPeople.length > 0) {
-        const eachTry = Math.round((txObj.amount / (it.splitPeople.length + 1)) * 100) / 100;
-        const entries = it.splitPeople.map(p => ({person: p.name,debtorId: p.userId || null,amount: eachTry}));
-        const canRemote = it.shareToGroup && !isAppOffline();
-        if (canRemote && typeof handleGroupShareAfterSave === 'function') {
-          handleGroupShareAfterSave(txObj,true,entries,false);
-        } else {
-          txObj.splits = entries;
-          entries.forEach((en,ei) => {
-            const dId = baseId + 2 + ei;
-            debts.unshift({id: dId,person: `${en.person} (${txObj.title})`,amount: en.amount,type: 'receivable',category: txObj.category,source: 'shared',accountId: txObj.accountId});
-            createdDebtIds.push(dId);
-          });
-        }
-      }
-      savedCount++;
-      lastMsg = `${txObj.title} (${formatCurrency(txObj.amount)}) kaydedildi`;
-    } else if (it.kind === 'transfer') {
-      const fromMeta = getEndpointMeta(it.fromEndpoint);const toMeta = getEndpointMeta(it.toEndpoint);
-      if (fromMeta && toMeta && fromMeta.endpoint !== toMeta.endpoint) {
-        const usdR = Number(fxState.usdRate) || 34.5;
-        const eurR = Number(fxState.eurRate) || Math.round(usdR * 1.08 * 100) / 100;
-        const cur = it.currency || 'TRY';
-        const exRate = cur === 'TRY' ? 1 : (cur === 'USD' ? usdR : eurR);
-        const tryAmt = Math.round(it.amount * exRate * 100) / 100;
-        const trfTx = {
-          id: baseId,type: 'transfer',title: `${fromMeta.name} → ${toMeta.name}`,amount: tryAmt,
-          date: it.date || getTodayOffset(0),category: 'transfer',paymentMethod: fromMeta.name,
-          fromEndpoint: fromMeta.endpoint,toEndpoint: toMeta.endpoint,fromName: fromMeta.name,toName: toMeta.name,
-          currency: cur,originalAmount: it.amount,exchangeRate: exRate,usdAmount: Math.round((tryAmt / usdR) * 100) / 100,recurring: false
-        };
-        transactions.unshift(trfTx);createdTxIds.push(trfTx.id);savedCount++;lastMsg = `Transfer kaydedildi: ${trfTx.title}`;
-      }
-    } else if (it.kind === 'debt') {
-      const personStored = it.reason ? `${it.personName} (${it.reason})` : it.personName;
-      const acc = it.accountId ? accounts.find(a => a.id === it.accountId) : null;
-      const txId = baseId + 1;
-      if (it.debtType === 'receivable') {
-        transactions.unshift({id: txId,type: 'expense',title: `Verilen Borç: ${personStored}`,amount: it.amount,category: it.category || 'debt_payment',paymentMethod: acc?.name || 'Genel',accountId: acc?.id || null,currency: 'TRY',originalAmount: it.amount,exchangeRate: 1,date: it.date || getTodayOffset(0),recurring: false,debtRecordId: baseId});
-      } else {
-        transactions.unshift({id: txId,type: 'income',title: `Alınan Borç: ${personStored}`,amount: it.amount,category: 'other_inc',paymentMethod: acc?.name || 'Genel',accountId: acc?.id || null,currency: 'TRY',originalAmount: it.amount,exchangeRate: 1,date: it.date || getTodayOffset(0),recurring: false,debtRecordId: baseId});
-      }
-      createdTxIds.push(txId);
-      if (it.memberUserId && sharedState.groupId && !isAppOffline()) {
-        addPrivateMemberDebtRemote(it.memberUserId,it.personName,it.debtType,it.amount,it.reason,it.category || 'debt_payment')
-          .then(() => refreshSharedData().catch(() => {}))
-          .catch(() => {
-            debts.unshift({id: baseId,person: personStored,amount: it.amount,type: it.debtType,category: it.category || 'debt_payment',source: it.debtType === 'receivable' ? 'loan' : 'borrowed',accountId: acc?.id || null});
-            renderDebts();updateUI();triggerCloudSave();
-          });
-      } else {
-        debts.unshift({id: baseId,person: personStored,amount: it.amount,type: it.debtType,category: it.category || 'debt_payment',source: it.debtType === 'receivable' ? 'loan' : 'borrowed',accountId: acc?.id || null});
-        createdDebtIds.push(baseId);
-      }
-      savedCount++;lastMsg = `${it.personName} • ${it.reason} (${formatCurrency(it.amount)}) kaydedildi`;
-    } else if (it.kind === 'plan') {
-      if (!Array.isArray(plannerState.tasks)) plannerState.tasks = [];
-      const tid = 'pt-' + baseId;
-      plannerState.tasks.push({id: tid,date: it.date || getTodayOffset(0),title: it.title,time: it.time || '',durationMin: it.durationMin || 0,priority: it.priority || 'normal',repeat: 'none',repeatDays: [],done: false,doneDates: {},deletedDates: {},createdAt: Date.now()});
-      createdTaskIds.push(tid);savedCount++;lastMsg = `"${it.title}" plana eklendi`;
-    } else if (it.kind === 'shopping') {
-      it.items.forEach((nm,si) => {
-        const sid = 'ps-' + baseId + '-' + si;
-        personalShoppingList.unshift({id: sid,name: nm.slice(0,80),checked: false,createdAt: Date.now()});
-        createdShopIds.push(sid);
-      });
-      savePersonalShoppingLocal();renderPersonalShoppingLists();
-      savedCount++;lastMsg = `${it.items.length} ürün alışveriş listesine eklendi`;
-    } else if (it.kind === 'idea') {
-      if (!Array.isArray(plannerState.inbox)) plannerState.inbox = [];
-      const iid = 'inb-' + baseId;
-      plannerState.inbox.unshift({id: iid,title: it.title,note: '',durationMin: it.durationMin || 0,createdAt: Date.now()});
-      createdIdeaIds.push(iid);savedCount++;lastMsg = `"${it.title}" fikir havuzuna eklendi`;
-    } else if (it.kind === 'sport') {
-      const sp = plannerState.sport || (plannerState.sport = normalizeSportState(null));
-      const kcal = calcSportKcal(it.sportType || 'weight',it.weightKg || 0,it.sets || 0,it.reps || 0,it.durationMin || 0);
-      const eid = 'sp-' + baseId;
-      const entryObj = {id: eid,date: it.date || getTodayOffset(0),type: it.sportType || 'weight',name: it.name,weightKg: it.weightKg || 0,sets: it.sets || 0,reps: it.reps || 0,durationMin: it.durationMin || 0,kcal,createdAt: Date.now()};
-      sp.entries.unshift(entryObj);
-      const sess = ensureSportSession(entryObj.date);if (sess.status === 'skipped') sess.status = 'auto';
-      if (entryObj.weightKg > 0 || entryObj.reps > 0) recordExerciseHistory(entryObj,entryObj.date);
-      createdSportIds.push(eid);savedCount++;lastMsg = `${it.name} kaydedildi (~${kcal} kcal)`;
-    } else if (it.kind === 'kaza_full_day') {
-      for (let k = 0; k < (it.count || 1); k++) prayOneFullKazaDay();
-      return;
-    } else if (it.kind === 'kaza_prayer') {
-      adjustKazaPrayer(it.prayerKey,it.delta);return;
-    } else if (it.kind === 'kaza_fasting') {
-      adjustKazaFasting(it.delta);return;
-    } else if (it.kind === 'prayer_done') {
-      togglePrayedSlot(it.date || getTodayOffset(0),it.slotKey);return;
-    }
-  }
-
-  if (savedCount === 0) return;
-  updateUI();updateFxCardUI();renderDebts();
-  if (typeof updatePlannerHeaderBadge === 'function') updatePlannerHeaderBadge();
-  if (typeof renderTodayRemindersBanner === 'function') renderTodayRemindersBanner();
-  if (typeof renderHomePlannerOverview === 'function') renderHomePlannerOverview();
-  if (typeof renderPlannerInbox === 'function') renderPlannerInbox();
-  if (currentTabName === 'planner' && typeof renderPlannerUI === 'function') renderPlannerUI();
-  if (typeof updateSportTabDot === 'function') updateSportTabDot();
-  triggerCloudSave();
-
-  const undoMsg = savedCount > 1 ? `${savedCount} kayıt hızlıca eklendi` : lastMsg;
-  showToastWithUndo(undoMsg,() => {
-    if (createdTxIds.length) transactions = transactions.filter(t => !createdTxIds.includes(t.id));
-    if (createdDebtIds.length) debts = debts.filter(d => !createdDebtIds.includes(d.id));
-    if (createdShopIds.length) {personalShoppingList = personalShoppingList.filter(x => !createdShopIds.includes(x.id));savePersonalShoppingLocal();renderPersonalShoppingLists();}
-    if (createdTaskIds.length && Array.isArray(plannerState.tasks)) plannerState.tasks = plannerState.tasks.filter(t => !createdTaskIds.includes(t.id));
-    if (createdIdeaIds.length && Array.isArray(plannerState.inbox)) plannerState.inbox = plannerState.inbox.filter(x => !createdIdeaIds.includes(x.id));
-    if (createdSportIds.length && plannerState.sport && Array.isArray(plannerState.sport.entries)) plannerState.sport.entries = plannerState.sport.entries.filter(x => !createdSportIds.includes(x.id));
-    updateUI();updateFxCardUI();renderDebts();
-    if (typeof updatePlannerHeaderBadge === 'function') updatePlannerHeaderBadge();
-    if (typeof renderHomePlannerOverview === 'function') renderHomePlannerOverview();
-    if (currentTabName === 'planner' && typeof renderPlannerUI === 'function') renderPlannerUI();
-    triggerCloudSave();
-    showToast('Hızlı kayıt geri alındı','info');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB açılamadı'));
   });
 }
 
-function bootApp() {if (_appBooted) return;_appBooted = true;normalizeAppPathOnWeb();requestPersistentStorage();safeInitStep(ensureDeviceVaultId);safeInitStep(restoreNightMode);safeInitStep(restorePersonalShoppingLocal);safeInitStep(restoreAppFeaturesLocal);safeInitStep(restoreWalletState);safeInitStep(restoreHomeLayout);safeInitStep(applyAppFeaturesToUI);safeInitStep(restoreSharedLayout);safeInitStep(initPlannerOnBoot);safeInitStep(restoreAppLanguage);safeInitStep(restorePersonalCache);safeInitStep(migrateLegacyTransactionsToAccounts);_lastBootDateStr = getTodayOffset(0);const txDateEl = document.getElementById('tx-date');if (txDateEl) txDateEl.value = _lastBootDateStr;const budgetInp = document.getElementById('monthly-budget-input');if (budgetInp) budgetInp.value = monthlyBudgetLimit;safeInitStep(() => populateCategories('expense'));safeInitStep(syncPaymentMethodDropdown);safeInitStep(syncAccountDropdown);safeInitStep(updateUI);safeInitStep(updateFxCardUI);safeInitStep(refreshShareToggleState);safeInitStep(initBottomSheetSwipeDismiss);updateCloudSyncUI();setTimeout(() => {_lastFxFetchAt = Date.now();fetchLiveUsdRate();let _qseBootHandled = false;const _runBootQuick = () => {if (_qseBootHandled) return;_qseBootHandled = true;if (typeof handleSmartQuickUrlParamsOnBoot === 'function') handleSmartQuickUrlParamsOnBoot();};const _hasQuickParam = /[?&](?:quick|share_text|share_title)=/.test(location.search || '');if (_hasQuickParam) setTimeout(_runBootQuick,1600);restoreSharedSession().then(() => {if (typeof ensureWebPushSubscription === 'function' && isSystemPushEnabled()) {ensureWebPushSubscription(false).catch(() => {});}}).catch(() => {}).finally(() => {if (_hasQuickParam) _runBootQuick();});initPersonalCloudSyncOnBoot();registerPwaServiceWorker();
+async function saveLocalReceipt(txId, dataUrl) {
+  if (!txId || !dataUrl) return;
+  try {
+    const db = await openLocalReceiptsDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(LOCAL_RECEIPTS_STORE, 'readwrite');
+      tx.objectStore(LOCAL_RECEIPTS_STORE).put({ id: String(txId), dataUrl, savedAt: Date.now() });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (e) {}
+}
+
+async function getLocalReceipt(txId) {
+  if (!txId) return '';
+  try {
+    const db = await openLocalReceiptsDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(LOCAL_RECEIPTS_STORE, 'readonly');
+      const req = tx.objectStore(LOCAL_RECEIPTS_STORE).get(String(txId));
+      req.onsuccess = () => resolve((req.result && req.result.dataUrl) || '');
+      req.onerror = () => resolve('');
+    });
+  } catch (e) { return ''; }
+}
+
+async function deleteLocalReceipt(txId) {
+  if (!txId) return;
+  try {
+    const db = await openLocalReceiptsDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(LOCAL_RECEIPTS_STORE, 'readwrite');
+      tx.objectStore(LOCAL_RECEIPTS_STORE).delete(String(txId));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (e) {}
+}
+
+async function openLocalReceiptLightbox(txId) {
+  const dataUrl = await getLocalReceipt(txId);
+  if (!dataUrl) {
+    showToast('Bu fiş fotoğrafı yalnızca eklendiği cihazda saklanır','info');
+    return;
+  }
+  openImageLightbox(dataUrl, 'Kişisel Fiş Fotoğrafı');
+}
+
+// ============================================================================
+// v5.8 One-Tap Camera Scan & Fill (Gemini Receipt Reader + Attach to Form)
+// ============================================================================
+async function handleCameraScanAndFill(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const camIcon = document.getElementById('tx-camera-scan-icon');
+  if (camIcon) camIcon.className = 'fa-solid fa-circle-notch fa-spin text-sm';
+  try {
+    await handleTxReceiptFile(input);
+    if (pendingTxReceiptDataUrl) {
+      await scanReceiptWithGemini();
+    }
+  } finally {
+    if (camIcon) camIcon.className = 'fa-solid fa-camera text-sm';
+  }
+}
+
+// ============================================================================
+// v5.8 Hero Card Selectable 2-Slot Engine (FX Card / Rates / Daily Limit / Budget / Hidden)
+// ============================================================================
+const HERO_SLOTS_STORAGE_KEY = 'cio_hero_slots_v1';
+let heroSlotsState = { left: 'auto', right: 'daily_limit' };
+
+function loadHeroSlotsState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HERO_SLOTS_STORAGE_KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      heroSlotsState = {
+        left: String(raw.left || 'auto'),
+        right: String(raw.right || 'daily_limit')
+      };
+    }
+  } catch (e) {}
+}
+loadHeroSlotsState();
+
+function buildHeroSlotsConfigHtml() {
+  const lVal = heroSlotsState.left || 'auto';
+  const rVal = heroSlotsState.right || 'daily_limit';
+  const opt = (cur, val, lbl) => `<option value="${val}"${cur === val ? ' selected' : ''}>${lbl}</option>`;
+  return `
+    <div id="hero-slots-config-box" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3 space-y-2 mb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-extrabold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-table-columns text-emerald-600 text-[10px]"></i> Özet Kartı Bölmeleri</span>
+        <span class="text-[9.5px] font-bold text-slate-400">Sol &amp; Sağ Kutu</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[9.5px] font-bold text-slate-500 mb-1">Sol Bölme</label>
+          <select id="hero-slot-left-select" onchange="setHeroSlotChoice('left',this.value)" class="w-full px-2.5 py-2 text-[11px] font-bold rounded-xl bg-white border border-slate-200 text-slate-800">
+            ${opt(lVal,'auto','Otomatik (Kart / Kur)')}
+            ${opt(lVal,'fxcard','Yurt Dışı Kart')}
+            ${opt(lVal,'rates','Kur Takibi (USD/EUR)')}
+            ${opt(lVal,'daily_limit','Günlük Limit')}
+            ${opt(lVal,'remaining_budget','Kalan Bütçe')}
+            ${opt(lVal,'hidden','Gizle')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[9.5px] font-bold text-slate-500 mb-1">Sağ Bölme</label>
+          <select id="hero-slot-right-select" onchange="setHeroSlotChoice('right',this.value)" class="w-full px-2.5 py-2 text-[11px] font-bold rounded-xl bg-white border border-slate-200 text-slate-800">
+            ${opt(rVal,'daily_limit','Günlük Limit')}
+            ${opt(rVal,'rates','Kur Takibi (USD/EUR)')}
+            ${opt(rVal,'remaining_budget','Kalan Bütçe')}
+            ${opt(rVal,'fxcard','Yurt Dışı Kart')}
+            ${opt(rVal,'hidden','Gizle')}
+          </select>
+        </div>
+      </div>
+    </div>`;
+}
+
+function setHeroSlotChoice(side, val) {
+  if (side !== 'left' && side !== 'right') return;
+  heroSlotsState[side] = String(val || 'hidden');
+  try { localStorage.setItem(HERO_SLOTS_STORAGE_KEY, JSON.stringify(heroSlotsState)); } catch (e) {}
+  renderHeroSlots();
+  if (typeof triggerCloudSave === 'function') triggerCloudSave();
+}
+
+async function refreshHeroRatesNow() {
+  showToast('Kurlar güncelleniyor...','info');
+  await fetchLiveUsdRate();
+  renderHeroSlots();
+  showToast(`Kurlar güncel: $ ${Number(fxState.usdRate || 0).toFixed(2)} • € ${Number(fxState.eurRate || 0).toFixed(2)}`,'success');
+}
+
+function resolveHeroSlotType(rawType) {
+  const fxEnabled = typeof isFeatureEnabled === 'function' ? isFeatureEnabled('fxcard') : true;
+  const hasCards = Array.isArray(fxState.cards) && fxState.cards.length > 0;
+  if (rawType === 'auto') return (fxEnabled && hasCards) ? 'fxcard' : 'rates';
+  if (rawType === 'fxcard' && !fxEnabled) return 'rates';
+  return rawType;
+}
+
+function buildHeroSlotHtml(slotType, metrics) {
+  if (slotType === 'fxcard') {
+    const totalUsd = metrics.totalCardsRemainingUsd || 0;
+    const totalTry = metrics.totalCardsRemainingTry || 0;
+    return `
+      <div onclick="switchTab('fxcard')" class="cio-hero-slot-clickable flex flex-col justify-between h-full">
+        <div class="flex items-center justify-between gap-1">
+          <span class="cio-hero-slot-label text-[10px] font-bold flex items-center gap-1.5 truncate"><i class="fa-solid fa-credit-card text-emerald-500 text-[10px]"></i> Yurt Dışı Kart</span>
+          <i class="fa-solid fa-chevron-right text-[8.5px] text-slate-400 shrink-0"></i>
+        </div>
+        <p class="cio-hero-slot-val text-[15px] font-extrabold tracking-tight mt-1.5 leading-none tabular-nums">${formatUsd(totalUsd)}</p>
+        <p class="cio-hero-slot-sub text-[9.5px] font-semibold mt-1 truncate">≈ ${formatCurrency(totalTry)} çekilebilir</p>
+      </div>`;
+  }
+  if (slotType === 'rates') {
+    const usdR = Number(fxState.usdRate) || 34.5;
+    const eurR = Number(fxState.eurRate) || Math.round(usdR * 1.08 * 100) / 100;
+    return `
+      <div onclick="refreshHeroRatesNow()" class="cio-hero-slot-clickable flex flex-col justify-between h-full" title="Kurları yenile">
+        <div class="flex items-center justify-between gap-1">
+          <span class="cio-hero-slot-label text-[10px] font-bold flex items-center gap-1.5 truncate"><i class="fa-solid fa-arrow-trend-up text-sky-500 text-[10px]"></i> Kur Takibi</span>
+          <i class="fa-solid fa-rotate text-[8.5px] text-slate-400 shrink-0"></i>
+        </div>
+        <div class="flex items-baseline justify-between gap-1.5 mt-1.5">
+          <span class="cio-hero-slot-val text-[13px] font-extrabold tabular-nums">$ ${usdR.toFixed(2)}</span>
+          <span class="cio-hero-slot-sub text-[11.5px] font-bold tabular-nums">€ ${eurR.toFixed(2)}</span>
+        </div>
+        <p class="cio-hero-slot-sub text-[9.5px] font-semibold mt-1 truncate">Dokunarak yenile</p>
+      </div>`;
+  }
+  if (slotType === 'remaining_budget') {
+    const rem = metrics.remainingBudgetTry;
+    const isOver = rem < 0;
+    const pct = monthlyBudgetLimit > 0 ? Math.min(100, Math.round((metrics.monthExpense / monthlyBudgetLimit) * 100)) : 0;
+    return `
+      <div onclick="openSettingsSheet('budget')" class="cio-hero-slot-clickable flex flex-col justify-between h-full">
+        <div class="flex items-center justify-between gap-1">
+          <span class="cio-hero-slot-label text-[10px] font-bold flex items-center gap-1.5 truncate"><i class="fa-solid fa-bullseye text-violet-500 text-[10px]"></i> Kalan Bütçe</span>
+          <span class="text-[9px] font-extrabold text-slate-400 shrink-0">%${pct}</span>
+        </div>
+        <p class="text-[15px] font-extrabold tracking-tight mt-1.5 leading-none tabular-nums ${isOver ? 'text-rose-500' : 'cio-hero-slot-val'}">${formatCurrency(Math.abs(rem))}</p>
+        <p class="cio-hero-slot-sub text-[9.5px] font-semibold mt-1 truncate">${isOver ? 'Bütçe aşıldı' : ('Limit: ' + formatCurrency(monthlyBudgetLimit))}</p>
+      </div>`;
+  }
+  const dailyVal = metrics.dailySafeLimit || 0;
+  const daysLeft = metrics.daysLeft || 1;
+  const dailySub = metrics.dailySafeSub || 'Bütçeye göre kalan';
+  return `
+    <div onclick="openSettingsSheet('budget')" class="cio-hero-slot-clickable flex flex-col justify-between h-full">
+      <div class="flex items-center justify-between gap-1">
+        <span class="cio-hero-slot-label text-[10px] font-bold flex items-center gap-1.5 truncate"><i class="fa-solid fa-bolt text-sky-500 text-[10px]"></i> Günlük Limit</span>
+        <span class="text-[9px] font-extrabold text-slate-400 shrink-0">${daysLeft}g</span>
+      </div>
+      <p class="cio-hero-slot-val text-[15px] font-extrabold tracking-tight mt-1.5 leading-none tabular-nums">${formatCurrency(dailyVal)}<span class="text-[10px] font-bold text-slate-400">/gün</span></p>
+      <p class="cio-hero-slot-sub text-[9.5px] font-semibold mt-1 truncate">${escHtml(dailySub)}</p>
+    </div>`;
+}
+
+function renderHeroSlots(metricsOverride) {
+  const grid = document.getElementById('hero-slots-grid');
+  const leftEl = document.getElementById('hero-slot-left');
+  const rightEl = document.getElementById('hero-slot-right');
+  if (!grid || !leftEl || !rightEl) return;
+
+  let m = metricsOverride;
+  if (!m) {
+    const curMonthKey = getCurrentMonthKey();
+    const incomeOn = typeof isFeatureEnabled === 'function' ? isFeatureEnabled('income') : true;
+    const fxOn = typeof isFeatureEnabled === 'function' ? isFeatureEnabled('fxcard') : true;
+    const monthExpense = transactions
+      .filter(t => t.type === 'expense' && String(t.date || '').startsWith(curMonthKey))
+      .reduce((s, t) => s + getOwnExpenseAmount(t), 0);
+    const totalAccTry = accounts.reduce((s, a) => s + getAccountBalanceTry(a), 0);
+    const totalCardsRemainingUsd = (Array.isArray(fxState.cards) ? fxState.cards : []).reduce((tot, c) => tot + (getCardStats(c).remainingUsd || 0), 0);
+    const totalCardsRemainingTry = totalCardsRemainingUsd * (Number(fxState.usdRate) || 34.5);
+    const showFxHome = fxOn && Array.isArray(fxState.cards) && fxState.cards.length > 0;
+    const now = new Date();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+    const remainingBudgetTry = (Number(monthlyBudgetLimit) || 0) - monthExpense;
+    const heroDailyAvg = monthExpense / Math.max(1, now.getDate());
+    let dailySafeLimit = 0;
+    let dailySafeSub = 'Bütçeye göre kalan';
+    if (incomeOn) {
+      const totalSpendablePower = Math.max(0, totalAccTry + totalCardsRemainingTry);
+      if (accounts.length === 0 && totalSpendablePower <= 0 && monthlyBudgetLimit > 0) {
+        dailySafeLimit = Math.max(0, remainingBudgetTry) / daysLeft;
+        dailySafeSub = 'Bütçeye göre kalan';
+      } else {
+        dailySafeLimit = totalSpendablePower / daysLeft;
+        dailySafeSub = showFxHome ? 'Hesaplar + Kart' : (accounts.length > 0 ? 'Tüm hesaplar' : 'Genel bakiye');
+      }
+    } else if (monthlyBudgetLimit > 0) {
+      dailySafeLimit = Math.max(0, remainingBudgetTry) / daysLeft;
+      dailySafeSub = 'Bütçeye göre kalan';
+    } else if (fxOn && totalCardsRemainingTry > 0) {
+      dailySafeLimit = totalCardsRemainingTry / daysLeft;
+      dailySafeSub = 'Yurt dışı kart bakiyesi';
+    } else {
+      dailySafeLimit = heroDailyAvg;
+      dailySafeSub = 'Bu ay günlük ort.';
+    }
+    m = { monthExpense, daysLeft, remainingBudgetTry, dailySafeLimit, dailySafeSub, totalCardsRemainingUsd, totalCardsRemainingTry };
+  }
+
+  const leftType = resolveHeroSlotType(heroSlotsState.left || 'auto');
+  const rightType = resolveHeroSlotType(heroSlotsState.right || 'daily_limit');
+  const showLeft = leftType !== 'hidden';
+  const showRight = rightType !== 'hidden';
+
+  if (!showLeft && !showRight) {
+    grid.classList.add('hidden');
+    return;
+  }
+  grid.classList.remove('hidden');
+  grid.classList.toggle('grid-cols-1', showLeft !== showRight);
+  grid.classList.toggle('grid-cols-2', showLeft && showRight);
+
+  leftEl.classList.toggle('hidden', !showLeft);
+  rightEl.classList.toggle('hidden', !showRight);
+  if (showLeft) leftEl.innerHTML = buildHeroSlotHtml(leftType, m);
+  if (showRight) rightEl.innerHTML = buildHeroSlotHtml(rightType, m);
+}
+
+function bootApp() {if (_appBooted) return;_appBooted = true;normalizeAppPathOnWeb();requestPersistentStorage();safeInitStep(ensureDeviceVaultId);safeInitStep(restoreNightMode);safeInitStep(restorePersonalShoppingLocal);safeInitStep(restoreAppFeaturesLocal);safeInitStep(restoreWalletState);safeInitStep(restoreHomeLayout);safeInitStep(applyAppFeaturesToUI);safeInitStep(restoreSharedLayout);safeInitStep(initPlannerOnBoot);safeInitStep(restoreAppLanguage);safeInitStep(restorePersonalCache);safeInitStep(migrateLegacyTransactionsToAccounts);_lastBootDateStr = getTodayOffset(0);const txDateEl = document.getElementById('tx-date');if (txDateEl) txDateEl.value = _lastBootDateStr;const budgetInp = document.getElementById('monthly-budget-input');if (budgetInp) budgetInp.value = monthlyBudgetLimit;safeInitStep(() => populateCategories('expense'));safeInitStep(syncPaymentMethodDropdown);safeInitStep(syncAccountDropdown);safeInitStep(updateUI);safeInitStep(updateFxCardUI);safeInitStep(refreshShareToggleState);safeInitStep(initBottomSheetSwipeDismiss);updateCloudSyncUI();setTimeout(() => {_lastFxFetchAt = Date.now();fetchLiveUsdRate();restoreSharedSession().then(() => {if (typeof ensureWebPushSubscription === 'function' && isSystemPushEnabled()) {ensureWebPushSubscription(false).catch(() => {});}}).catch(() => {});initPersonalCloudSyncOnBoot();registerPwaServiceWorker();
 const bootHash = String(location.hash || '');if (bootHash === '#shared' || bootHash === '#shared:activity') {if (typeof switchTab === 'function') switchTab('shared');if (bootHash === '#shared:activity') {setTimeout(() => {if (typeof openSharedSubview === 'function') openSharedSubview('activity');},350);}
 try {history.replaceState(null,'',location.pathname + location.search);} catch (e) {}}},0);document.addEventListener('visibilitychange',() => {if (document.hidden) {_lastHiddenAt = Date.now();if (typeof stopSharedPolling === 'function') stopSharedPolling();} else {handleAppResume('visibility');if (currentTabName === 'shared' && typeof enterSharedTab === 'function') {enterSharedTab();}}});window.addEventListener('pageshow',(e) => {if (e && e.persisted) handleAppResume('bfcache');});window.addEventListener('online',() => {sharedState.offline = false;handleAppResume('online');if (currentTabName === 'shared') enterSharedTab();});window.addEventListener('offline',() => {sharedState.offline = true;sharedState.loading = false;if (currentTabName === 'shared') renderSharedSpace();});}
 if (document.readyState === 'loading') {document.addEventListener('DOMContentLoaded',bootApp,{once: true});} else {bootApp();}

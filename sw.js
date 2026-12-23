@@ -1,12 +1,12 @@
-/* cio PWA Service Worker v5.7 (Statik Tailwind + Ayrı Bundle + Cache-First Font/İkon + Çevrimdışı Korumalı) */
-const APP_CACHE = 'cio-app-v5.7';
-const CDN_CACHE = 'cio-cdn-v5.7';
+/* cio PWA Service Worker v5.8 (Statik Tailwind + Ayrı Bundle + Cache-First Font/İkon + Çevrimdışı Korumalı) */
+const APP_CACHE = 'cio-app-v5.8';
+const CDN_CACHE = 'cio-cdn-v5.8';
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './tailwind.min.css?v=5.7',
-  './styles.css?v=5.7',
-  './app.js?v=5.7',
+  './tailwind.min.css?v=5.8',
+  './styles.css?v=5.8',
+  './app.js?v=5.8',
   './manifest.json',
   './favicon.ico',
   './apple-touch-icon.png',
@@ -93,27 +93,27 @@ function getCachedShell() {
     .then((m) => (m ? cleanResponse(m) : m));
 }
 
-function revalidateAppShell(reqUrl, hadCached, cachedEtag, cachedLen) {
+function revalidateAppShell(reqUrl, cachedText) {
   const opts = { cache: 'no-cache', credentials: 'same-origin', redirect: 'follow' };
   return fetch(reqUrl, opts)
     .then((res) => (res && res.ok) ? res : fetch('./index.html', opts))
     .then((res) => {
       if (!res || !res.ok) return null;
-      return cleanResponse(res).then((clean) => {
-        const newEtag = clean.headers.get('etag') || clean.headers.get('last-modified') || '';
-        const newLen = clean.headers.get('content-length') || '';
-        const c1 = clean.clone();
-        const c2 = clean.clone();
-        return caches.open(APP_CACHE).then((cache) =>
-          Promise.all([cache.put('./index.html', c1), cache.put('./', c2)])
-            .then(() => {
-              if (hadCached && ((newEtag && cachedEtag && newEtag !== cachedEtag) || (newLen && cachedLen && newLen !== cachedLen))) {
-                notifyClientsUpdated();
-              }
-              return clean;
-            })
-        );
-      });
+      return cleanResponse(res).then((clean) =>
+        clean.clone().text().then((freshText) => {
+          const c1 = clean.clone();
+          const c2 = clean.clone();
+          return caches.open(APP_CACHE).then((cache) =>
+            Promise.all([cache.put('./index.html', c1), cache.put('./', c2)])
+              .then(() => {
+                if (cachedText && freshText && cachedText !== freshText) {
+                  notifyClientsUpdated();
+                }
+                return clean;
+              })
+          );
+        })
+      );
     })
     .catch(() => null);
 }
@@ -134,14 +134,14 @@ self.addEventListener('fetch', (event) => {
   ) {
     event.respondWith(
       getCachedShell().then((cached) => {
-        const cachedEtag = cached ? (cached.headers.get('etag') || cached.headers.get('last-modified') || '') : '';
-        const cachedLen = cached ? (cached.headers.get('content-length') || '') : '';
-        const netPromise = revalidateAppShell(req.url, !!cached, cachedEtag, cachedLen);
         if (cached) {
+          const netPromise = cached.clone().text()
+            .then((cachedText) => revalidateAppShell(req.url, cachedText))
+            .catch(() => null);
           event.waitUntil(netPromise);
           return cached;
         }
-        return netPromise.then((res) => res || new Response('Çevrimdışı — Lütfen internet bağlantınızı kontrol edin.', {
+        return revalidateAppShell(req.url, '').then((res) => res || new Response('Çevrimdışı — Lütfen internet bağlantınızı kontrol edin.', {
           status: 503,
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         }));

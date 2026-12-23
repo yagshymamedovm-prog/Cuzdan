@@ -39,42 +39,5 @@
   "display_override": [
     "standalone",
     "minimal-ui"
-  ],
-  "shortcuts": [
-    {
-      "name": "Sesli / Hızlı Ekle",
-      "short_name": "Hızlı Ekle",
-      "description": "Sesle veya tek cümleyle hızlı gider, borç ya da plan ekle",
-      "url": "./?quick=voice",
-      "icons": [
-        {
-          "src": "./icon-192.png?v=3.6",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Yeni Gider Ekle",
-      "short_name": "Gider Ekle",
-      "description": "Doğrudan yeni işlem formunu aç",
-      "url": "./?quick=add",
-      "icons": [
-        {
-          "src": "./icon-192.png?v=3.6",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    }
-  ],
-  "share_target": {
-    "action": "./",
-    "method": "GET",
-    "params": {
-      "title": "share_title",
-      "text": "share_text",
-      "url": "share_url"
-    }
-  }
+  ]
 }

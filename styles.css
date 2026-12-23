@@ -122,3 +122,53 @@ html.android-device,html.non-ios-touch{-webkit-text-size-adjust:100%!important;t
 #app-shell.night-mode #cloud-delete-backdrop .text-rose-700{color:#fda4af!important}
 #app-shell.night-mode #qse-cam-btn{background:rgba(255,255,255,.08)!important;color:#cbd5e1!important}
 #app-shell.night-mode #tx-personal-receipt-row{background:var(--nm-surface,#171a26)!important;border-color:var(--nm-line-strong,rgba(255,255,255,.12))!important}
+
+/* v5.8 Flat Architectural Hero Card (All 12 Themes — No Heavy Gradient) */
+#app-shell .cio-hero-card{background:#ffffff;border:1px solid rgba(15,23,42,.08);box-shadow:0 8px 24px -16px rgba(15,23,42,.12);color:#0f172a;--hero-accent:#10b981}
+#app-shell .cio-hero-dot{background:var(--hero-accent,#10b981)}
+#app-shell .cio-hero-kicker{color:#64748b}
+#app-shell .cio-hero-amount{color:#0f172a}
+#app-shell .cio-hero-divider{border-color:rgba(15,23,42,.08)}
+#app-shell .cio-hero-slot{background:#f8fafc;border:1px solid rgba(15,23,42,.06);transition:background-color .15s ease,transform .12s ease}
+#app-shell .cio-hero-slot-clickable{cursor:pointer}
+#app-shell .cio-hero-slot-clickable:active{transform:scale(.98)}
+#app-shell .cio-hero-slot-label{color:#64748b}
+#app-shell .cio-hero-slot-val{color:#0f172a}
+#app-shell .cio-hero-slot-sub{color:#64748b}
+#app-shell .cio-hero-acc-pill{background:#f8fafc;border:1px solid rgba(15,23,42,.07);color:#334155}
+#app-shell .cio-hero-acc-name{color:#475569}
+#app-shell .cio-hero-acc-amt-inc{color:#059669}
+#app-shell .cio-hero-acc-amt-exp{color:#e11d48}
+
+/* Day theme accents (flat surface, accent only on dot/icons) */
+#app-shell:not(.night-mode)[data-day-theme="mint"] .cio-hero-card{--hero-accent:#10b981}
+#app-shell:not(.night-mode)[data-day-theme="sand"] .cio-hero-card{background:#fffdf9;border-color:rgba(180,83,9,.12);--hero-accent:#d97706}
+#app-shell:not(.night-mode)[data-day-theme="sand"] .cio-hero-slot,#app-shell:not(.night-mode)[data-day-theme="sand"] .cio-hero-acc-pill{background:#faf5ed;border-color:rgba(180,83,9,.10)}
+#app-shell:not(.night-mode)[data-day-theme="sky"] .cio-hero-card{--hero-accent:#0284c7}
+#app-shell:not(.night-mode)[data-day-theme="glass"] .cio-hero-card{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-color:rgba(255,255,255,.75);--hero-accent:#0ea5e9}
+#app-shell:not(.night-mode)[data-day-theme="glass"] .cio-hero-slot,#app-shell:not(.night-mode)[data-day-theme="glass"] .cio-hero-acc-pill{background:rgba(255,255,255,.55);border-color:rgba(15,23,42,.06)}
+#app-shell:not(.night-mode)[data-day-theme="prism"] .cio-hero-card{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-color:rgba(139,92,246,.16);--hero-accent:#7c3aed}
+
+/* Night mode flat dark card (all night themes) */
+#app-shell.night-mode .cio-hero-card{background:var(--nm-card,#111622)!important;border:1px solid var(--nm-line-strong,rgba(255,255,255,.1))!important;box-shadow:0 12px 28px -18px rgba(0,0,0,.65)!important;color:var(--nm-ink,#f8fafc)!important;--hero-accent:var(--nm-accent,#34d399)}
+#app-shell.night-mode .cio-hero-kicker{color:var(--nm-muted,#94a3b8)!important}
+#app-shell.night-mode .cio-hero-amount{color:var(--nm-ink,#f8fafc)!important}
+#app-shell.night-mode .cio-hero-divider{border-color:rgba(255,255,255,.08)!important}
+#app-shell.night-mode .cio-hero-slot{background:var(--nm-surface,rgba(255,255,255,.04))!important;border-color:rgba(255,255,255,.08)!important}
+#app-shell.night-mode .cio-hero-slot-label{color:#94a3b8!important}
+#app-shell.night-mode .cio-hero-slot-val{color:#f8fafc!important}
+#app-shell.night-mode .cio-hero-slot-sub{color:#94a3b8!important}
+#app-shell.night-mode .cio-hero-acc-pill{background:var(--nm-surface,rgba(255,255,255,.05))!important;border-color:rgba(255,255,255,.08)!important;color:#cbd5e1!important}
+#app-shell.night-mode .cio-hero-acc-name{color:#cbd5e1!important}
+#app-shell.night-mode .cio-hero-acc-amt-inc{color:#34d399!important}
+#app-shell.night-mode .cio-hero-acc-amt-exp{color:#fda4af!important}
+#app-shell.night-mode[data-night-theme="glass"] .cio-hero-card{background:rgba(15,23,42,.56)!important;-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);border-color:rgba(255,255,255,.14)!important}
+#app-shell.night-mode[data-night-theme="petrol"] .cio-hero-card{--hero-accent:#06d6d0}
+#app-shell.night-mode[data-night-theme="crimson"] .cio-hero-card{--hero-accent:#ef233c}
+#app-shell.night-mode[data-night-theme="neo"] .cio-hero-card{--hero-accent:#818cf8}
+
+/* Camera square button + Inline receipt bar + Hero Slot Selectors */
+#app-shell.night-mode #tx-camera-scan-btn{background:var(--nm-surface,#171a26)!important;border-color:var(--nm-line-strong,rgba(255,255,255,.14))!important;color:var(--nm-accent,#34d399)!important}
+#app-shell.night-mode #tx-receipt-inline-bar{background:var(--nm-surface,#171a26)!important;border-color:var(--nm-line-strong,rgba(255,255,255,.12))!important}
+#app-shell.night-mode #hero-slots-config-box{background:var(--nm-surface,#171a26)!important;border-color:var(--nm-line-strong,rgba(255,255,255,.12))!important}
+#app-shell.night-mode .cio-local-rcp-btn{background:rgba(56,189,248,.14)!important;color:#38bdf8!important}
