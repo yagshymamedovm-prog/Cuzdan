@@ -1,12 +1,12 @@
-/* cio PWA Service Worker v4.2 (Statik Tailwind + Ayrı Bundle + Cache-First Font/İkon + Çevrimdışı Korumalı) */
-const APP_CACHE = 'cio-app-v4.2';
-const CDN_CACHE = 'cio-cdn-v4.2';
+/* cio PWA Service Worker v4.8 (Statik Tailwind + Ayrı Bundle + Cache-First Font/İkon + Çevrimdışı Korumalı) */
+const APP_CACHE = 'cio-app-v4.8';
+const CDN_CACHE = 'cio-cdn-v4.8';
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './tailwind.min.css?v=4.2',
-  './styles.css?v=4.2',
-  './app.js?v=4.2',
+  './tailwind.min.css?v=4.8',
+  './styles.css?v=4.8',
+  './app.js?v=4.8',
   './manifest.json',
   './favicon.ico',
   './apple-touch-icon.png',
