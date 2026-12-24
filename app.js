@@ -150,32 +150,32 @@ function renderFxEmptyState() {const emptyEl = document.getElementById('fxcard-e
 function renderFxCardsCarousel() {const carousel = document.getElementById('fx-cards-carousel');const wrap = document.getElementById('fxcard-carousel-wrap');const emptyEl = document.getElementById('fxcard-empty-state');if (!carousel) return;const hasCards = Array.isArray(fxState.cards) && fxState.cards.length > 0;if (wrap) wrap.classList.toggle('hidden',!hasCards);if (emptyEl) {emptyEl.classList.toggle('hidden',hasCards);if (!hasCards) renderFxEmptyState();}
 if (!hasCards) {carousel.innerHTML = '';renderFxCarouselDots();return;}
 carousel.innerHTML = fxState.cards.map((c,index) => {const stats = getCardStats(c);return `
-<div class="w-full shrink-0 snap-center fx-mesh rounded-[28px] p-5 text-white shadow-xl relative overflow-hidden border border-white/10">
+<div class="w-full shrink-0 snap-center cio-hero-card cio-fx-card rounded-[26px] p-5 relative overflow-hidden">
 <div class="flex items-center justify-between mb-3">
 <div class="flex items-center gap-2 min-w-0">
-<span class="w-8 h-8 rounded-xl bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-globe text-xs"></i></span>
+<span class="cio-fx-icon-box w-8 h-8 rounded-xl flex items-center justify-center shrink-0"><i class="fa-solid fa-globe text-xs"></i></span>
 <div class="min-w-0">
-<span class="text-xs font-extrabold text-white block leading-none truncate">${escHtml(c.name)}</span>
-<span class="text-[9px] text-emerald-300 font-semibold">USD • Kart ${index + 1}/${fxState.cards.length}</span>
+<span class="cio-hero-amount text-xs font-extrabold block leading-none truncate">${escHtml(c.name)}</span>
+<span class="cio-fx-sub text-[9px] font-bold">USD • Kart ${index + 1}/${fxState.cards.length}</span>
 </div>
 </div>
-<button onclick="openFxCardSettings(${c.id})" title="Kart & Kur Ayarları" class="px-2.5 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold flex items-center gap-1.5 transition shrink-0"><i class="fa-solid fa-sliders text-xs"></i> Ayarlar</button>
+<button onclick="openFxCardSettings(${c.id})" title="Kart & Kur Ayarları" class="cio-fx-settings-btn px-2.5 h-8 rounded-xl text-[10px] font-bold flex items-center gap-1.5 transition active:scale-95 shrink-0"><i class="fa-solid fa-sliders text-xs"></i> Ayarlar</button>
 </div>
 <div class="my-2">
-<p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Kalan Çekilebilir Bakiye</p>
-<div class="flex items-baseline gap-2 mt-0.5">
-<div class="text-3xl font-extrabold tracking-tight text-white">${formatUsd(stats.remainingUsd)}</div>
-<div class="text-xs font-bold text-emerald-300">≈ ${formatCurrency(stats.remainingTry)} çekilebilir</div>
+<p class="cio-hero-kicker text-[10px] uppercase tracking-wider font-extrabold">Kalan Çekilebilir Bakiye</p>
+<div class="flex items-baseline gap-2 mt-1">
+<div class="cio-hero-amount text-[30px] font-extrabold tracking-tight leading-none tabular-nums">${formatUsd(stats.remainingUsd)}</div>
+<div class="cio-fx-accent text-xs font-extrabold">≈ ${formatCurrency(stats.remainingTry)} çekilebilir</div>
 </div>
 </div>
-<div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/10 text-[11px]">
-<div class="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 flex flex-col justify-center"><p class="text-slate-400 text-[9px] font-medium">Aylık Limit</p><p class="font-extrabold text-white tabular-nums mt-0.5">${formatUsd(stats.effectiveLimitUsd)}</p></div>
-<div class="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 flex flex-col justify-center"><p class="text-slate-400 text-[9px] font-medium">Harcanan</p><p class="font-extrabold text-rose-300 tabular-nums mt-0.5">-${formatUsd(stats.totalSpentUsd)}</p></div>
-<div class="bg-white/5 border border-white/10 rounded-xl px-2.5 py-2 flex flex-col justify-center"><p class="text-slate-400 text-[9px] font-medium">Canlı Kur</p><p class="font-extrabold text-emerald-300 tabular-nums mt-0.5">1$ = ₺${fxState.usdRate}</p></div>
+<div class="cio-hero-divider grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t text-[11px]">
+<div class="cio-hero-slot rounded-2xl px-2.5 py-2 flex flex-col justify-center"><p class="cio-hero-slot-label text-[9px] font-bold">Aylık Limit</p><p class="cio-hero-slot-val font-extrabold tabular-nums mt-0.5">${formatUsd(stats.effectiveLimitUsd)}</p></div>
+<div class="cio-hero-slot rounded-2xl px-2.5 py-2 flex flex-col justify-center"><p class="cio-hero-slot-label text-[9px] font-bold">Harcanan</p><p class="cio-fx-neg font-extrabold tabular-nums mt-0.5">-${formatUsd(stats.totalSpentUsd)}</p></div>
+<div class="cio-hero-slot rounded-2xl px-2.5 py-2 flex flex-col justify-center"><p class="cio-hero-slot-label text-[9px] font-bold">Canlı Kur</p><p class="cio-fx-accent font-extrabold tabular-nums mt-0.5">1$ = ₺${fxState.usdRate}</p></div>
 </div>
-<div class="fx-fee-strip mt-2 px-3 py-1.5 rounded-xl flex items-center justify-between gap-2 text-[10px]">
-<span class="flex items-center gap-1.5 text-slate-300 font-semibold min-w-0"><span class="fx-fee-badge w-4 h-4 rounded-md flex items-center justify-center shrink-0"><i class="fa-solid fa-percent text-[8px]"></i></span><span class="truncate">Toplam Komisyon</span></span>
-<span class="font-extrabold text-amber-200 tabular-nums shrink-0">${formatUsd(stats.totalFeeUsd || 0)}${(stats.totalFeeUsd || 0) > 0 ? `<span class="text-slate-400 font-semibold ml-1 text-[9.5px]">(≈ ${formatCurrency((stats.totalFeeUsd || 0) * fxState.usdRate)})</span>` : ''}</span>
+<div class="cio-hero-slot mt-2 px-3 py-1.5 rounded-xl flex items-center justify-between gap-2 text-[10px]">
+<span class="flex items-center gap-1.5 cio-hero-slot-label font-bold min-w-0"><span class="cio-fx-fee-badge w-4 h-4 rounded-md flex items-center justify-center shrink-0"><i class="fa-solid fa-percent text-[8px]"></i></span><span class="truncate">Toplam Komisyon</span></span>
+<span class="cio-fx-fee-val font-extrabold tabular-nums shrink-0">${formatUsd(stats.totalFeeUsd || 0)}${(stats.totalFeeUsd || 0) > 0 ? `<span class="cio-hero-slot-sub font-semibold ml-1 text-[9.5px]">(≈ ${formatCurrency((stats.totalFeeUsd || 0) * fxState.usdRate)})</span>` : ''}</span>
 </div>
 </div>`;}).join('');renderFxCarouselDots();}
 function renderFxCarouselDots() {const dotsEl = document.getElementById('fx-carousel-dots');if (!dotsEl) return;if (fxState.cards.length <= 1) {dotsEl.innerHTML = '';return;}
@@ -2939,7 +2939,7 @@ if (data.plannerState && typeof data.plannerState === 'object') {applyPlannerDat
 if (data.appLang && ['tr','en','ru'].includes(data.appLang)) {appLang = data.appLang;try {localStorage.setItem(APP_LANG_KEY,appLang);} catch (e) {}}
 if (Array.isArray(data.customExpenseCategories)) categories.expense = categories.expense.filter(c => !c.id.startsWith('custom_')).concat(data.customExpenseCategories);if (Array.isArray(data.customIncomeCategories)) categories.income = categories.income.filter(c => !c.id.startsWith('custom_')).concat(data.customIncomeCategories);return true;} catch (error) {console.error('Kayıtlı veriler okunamadı:',error);return false;}}
 const APP_LANG_KEY = 'cuzdanim_lang_v1';let appLang = 'tr';let i18nObserver = null;let i18nRaf = null;let i18nApplying = false;const I18N_LOADED = {en: null,ru: null};const _i18nPromises = {};
-function loadI18nBundle(lang) {if (lang !== 'en' && lang !== 'ru') return Promise.resolve(null);if (I18N_LOADED[lang]) return Promise.resolve(I18N_LOADED[lang]);if (_i18nPromises[lang]) return _i18nPromises[lang];_i18nPromises[lang] = fetch('./i18n-' + lang + '.json?v=5.8').then(r => {if (!r.ok) throw new Error('i18n');return r.json();}).then(d => {const compiled = {exact: (d && d.exact) || {},patterns: Array.isArray(d && d.patterns) ? d.patterns.map(p => [new RegExp(p[0],p[1] || ''),p[2]]) : []};I18N_LOADED[lang] = compiled;return compiled;}).catch(() => null);return _i18nPromises[lang];}
+function loadI18nBundle(lang) {if (lang !== 'en' && lang !== 'ru') return Promise.resolve(null);if (I18N_LOADED[lang]) return Promise.resolve(I18N_LOADED[lang]);if (_i18nPromises[lang]) return _i18nPromises[lang];_i18nPromises[lang] = fetch('./i18n-' + lang + '.json?v=5.9').then(r => {if (!r.ok) throw new Error('i18n');return r.json();}).then(d => {const compiled = {exact: (d && d.exact) || {},patterns: Array.isArray(d && d.patterns) ? d.patterns.map(p => [new RegExp(p[0],p[1] || ''),p[2]]) : []};I18N_LOADED[lang] = compiled;return compiled;}).catch(() => null);return _i18nPromises[lang];}
 function translateText(raw) {if (appLang === 'tr' || !raw) return raw;const bundle = I18N_LOADED[appLang];if (!bundle) return raw;const trimmed = raw.trim();if (!trimmed) return raw;const lead = raw.slice(0,raw.indexOf(trimmed));const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length);if (bundle.exact[trimmed]) {return lead + bundle.exact[trimmed] + trail;}
 for (let i = 0;i < bundle.patterns.length;i++) {const [rx,repl] = bundle.patterns[i];const m = trimmed.match(rx);if (m) {let replaced = repl;for (let g = 1;g < m.length;g++) {let val = m[g] == null ? '' : m[g];if (val && bundle.exact[val]) val = bundle.exact[val];replaced = replaced.replace(new RegExp('\\$' + g,'g'),() => val);}
 return lead + replaced + trail;}}
@@ -5733,6 +5733,91 @@ async function invokeGeminiParseEndpoint(payload) {
     });
   }
 }
+function _normTrText(str) {
+  return String(str || '').toLocaleLowerCase('tr-TR').replace(/[ıİ]/g,'i').replace(/[ğĞ]/g,'g').replace(/[üÜ]/g,'u').replace(/[şŞ]/g,'s').replace(/[öÖ]/g,'o').replace(/[çÇ]/g,'c').trim();
+}
+
+function resolveReceiptCategoryId(rawCat, titleHint) {
+  const expCats = (categories && Array.isArray(categories.expense)) ? categories.expense : [];
+  if (!expCats.length) return '';
+  const raw = String(rawCat || '').trim();
+  if (raw) {
+    const byId = expCats.find(c => c.id === raw);
+    if (byId) return byId.id;
+    const nRaw = _normTrText(raw);
+    const byExactName = expCats.find(c => _normTrText(c.name) === nRaw || _normTrText(c.id) === nRaw);
+    if (byExactName) return byExactName.id;
+    const byPartial = expCats.find(c => _normTrText(c.name).includes(nRaw) || nRaw.includes(_normTrText(c.name)));
+    if (byPartial) return byPartial.id;
+  }
+  const nTitle = _normTrText(titleHint);
+  if (nTitle) {
+    const rules = [
+      ['market', /\b(bim|a101|sok|migros|carrefour|file|macro|tarim kredi|hakmar|happy center|market|bakkal|manav|kasap|firin|sarkuteri)\b/],
+      ['shopping', /\b(lcw|lc waikiki|zara|mavi|koton|defacto|pull|bershka|stradivarius|mango|h&m|boyner|teknosa|mediamarkt|vatan|apple|ikea|koctas|decathlon|gratis|watsons|rossmann|sephora|flo|nike|adidas|ayakkabi|giyim|magaza|eczane)\b/],
+      ['dining', /\b(starbucks|kahve|espresso|mcdonald|burger|kfc|popeyes|domino|pizza|restoran|lokanta|kebap|doner|cafe|kafe|pastane|simit|yemek)\b/],
+      ['transport', /\b(shell|opet|bp|petrol ofisi|total|aytemiz|yakit|akaryakit|benzin|mazot|iett|metro|marmaray|taksi|uber|bitaksi|otopark|hgs|ogs)\b/],
+      ['bills', /\b(igdas|iski|bedas|ck bogazici|turkcell|vodafone|turk telekom|superonline|fatura|elektrik|dogalgaz|su faturasi|internet|kira)\b/],
+      ['subscription', /\b(netflix|spotify|youtube|icloud|google one|amazon prime|disney|exxen|blutv|abonelik)\b/]
+    ];
+    for (const [cid, rx] of rules) {
+      if (rx.test(nTitle) && expCats.some(c => c.id === cid)) return cid;
+    }
+  }
+  return '';
+}
+
+function getAllExpenseAccountOptionValues() {
+  const sel = document.getElementById('tx-account');
+  if (!sel) return [];
+  return Array.from(sel.options).map(o => o.value).filter(Boolean);
+}
+
+function resolveReceiptAccountValue(methodHint, preferredAccountId, receiptCurrency, excludeVal) {
+  const validVals = getAllExpenseAccountOptionValues();
+  if (!validVals.length) return '';
+  const pref = String(preferredAccountId || '').trim();
+  if (pref && pref !== excludeVal && validVals.includes(pref)) return pref;
+
+  const hint = _normTrText(methodHint);
+  const cur = String(receiptCurrency || 'TRY').toUpperCase();
+  const availAccs = (accounts || []).filter(a => validVals.includes(a.id) && a.id !== excludeVal);
+  const availCards = (isFeatureEnabled('fxcard') && Array.isArray(fxState.cards))
+    ? fxState.cards.map(c => ({id: 'fx-card-' + c.id, name: c.name, currency: 'USD'})).filter(c => validVals.includes(c.id) && c.id !== excludeVal)
+    : [];
+
+  const isCash = /\b(cash|nakit|pesin|el|cuzdan)\b/.test(hint);
+  const isMeal = /\b(meal|yemek|multinet|sodexo|ticket|edenred|setcard|metropol|pluxee)\b/.test(hint);
+  const isCard = /\b(card|kart|kredi|banka|pos|visa|master|troy|temassiz|credit|debit)\b/.test(hint);
+
+  if (isCash) {
+    const cashAcc = availAccs.find(a => /\b(nakit|cuzdan|cash|cep|el)\b/.test(_normTrText(a.name)) && (a.currency || 'TRY') === cur)
+      || availAccs.find(a => /\b(nakit|cuzdan|cash|cep|el)\b/.test(_normTrText(a.name)));
+    if (cashAcc) return cashAcc.id;
+  }
+  if (isMeal) {
+    const mealAcc = availAccs.find(a => /\b(yemek|multinet|sodexo|ticket|edenred|setcard|metropol|pluxee)\b/.test(_normTrText(a.name)));
+    if (mealAcc) return mealAcc.id;
+  }
+  if (isCard || isMeal) {
+    const cardAcc = availAccs.find(a => /\b(kart|kredi|banka|bank|visa|master|garanti|ziraat|isbank|is bank|yapi|akbank|enpara|papara|qnb|deniz|vakif|halk|teb|ing|kuveyt|albaraka)\b/.test(_normTrText(a.name)) && (a.currency || 'TRY') === cur)
+      || availAccs.find(a => /\b(kart|kredi|banka|bank|visa|master|garanti|ziraat|isbank|is bank|yapi|akbank|enpara|papara|qnb|deniz|vakif|halk|teb|ing|kuveyt|albaraka)\b/.test(_normTrText(a.name)));
+    if (cardAcc) return cardAcc.id;
+    const nonCashAcc = availAccs.find(a => !/\b(nakit|cuzdan|cash|cep|el)\b/.test(_normTrText(a.name)));
+    if (nonCashAcc) return nonCashAcc.id;
+    if (availCards.length) return availCards[0].id;
+  }
+  return '';
+}
+
+function formatReceiptPayTag(methodHint) {
+  const h = _normTrText(methodHint);
+  if (/\b(cash|nakit|pesin)\b/.test(h)) return 'Nakit';
+  if (/\b(meal|yemek|multinet|sodexo|ticket|edenred|pluxee)\b/.test(h)) return 'Yemek Kartı';
+  if (/\b(card|kart|kredi|banka|pos|visa|master|troy|credit|debit)\b/.test(h)) return 'Kart';
+  return '';
+}
+
 async function scanReceiptWithGemini() {
   if (!pendingTxReceiptDataUrl) return showToast('Önce bir fiş fotoğrafı seçin','warning');
   if (isAppOffline()) return showToast('Fiş okumak için internet bağlantısı gerekli','warning');
@@ -5749,32 +5834,122 @@ async function scanReceiptWithGemini() {
       showToast('Fişten tutar okunamadı — daha net fotoğraf deneyin','warning');
       return;
     }
+
+    const receiptAmt = Math.round(Number(item.amount) * 100) / 100;
     const amtEl = document.getElementById('tx-amount');
-    if (amtEl) amtEl.value = Math.round(Number(item.amount) * 100) / 100;
-    if (item.title) {
+    if (amtEl) amtEl.value = receiptAmt;
+
+    const cleanTitle = String(item.title || '').trim().slice(0,60);
+    if (cleanTitle) {
       const dtog = document.getElementById('tx-desc-toggle');
       if (dtog) {dtog.checked = true;toggleDescField(false);}
       const tEl = document.getElementById('tx-title');
-      if (tEl) tEl.value = String(item.title).trim().slice(0,60);
+      if (tEl) tEl.value = cleanTitle;
     }
+
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(item.date || ''))) {
       const dEl = document.getElementById('tx-date');
       if (dEl) dEl.value = item.date;
     }
-    if (item.category && categories.expense.some(c => c.id === item.category)) {
+
+    const resolvedCatId = resolveReceiptCategoryId(item.category, cleanTitle);
+    if (resolvedCatId) {
       const cSel = document.getElementById('tx-category');
-      if (cSel) cSel.value = item.category;
+      if (cSel) cSel.value = resolvedCatId;
     }
-    if (item.currency && ['TRY','USD','EUR'].includes(String(item.currency).toUpperCase())) {
+
+    const receiptCur = (item.currency && ['TRY','USD','EUR'].includes(String(item.currency).toUpperCase()))
+      ? String(item.currency).toUpperCase()
+      : 'TRY';
+
+    // Handle single vs split (2-account) payment methods detected on receipt
+    const rawSplits = Array.isArray(item.splitPayments)
+      ? item.splitPayments.filter(sp => sp && Number(sp.amount) > 0)
+      : [];
+    const allOptVals = getAllExpenseAccountOptionValues();
+    let paySummaryNote = '';
+    let splitGuardNote = '';
+
+    if (rawSplits.length >= 2) {
+      const p1 = rawSplits[0];
+      const p2 = rawSplits[1];
+      const amt1 = Math.round(Number(p1.amount) * 100) / 100;
+      let amt2 = Math.round(Number(p2.amount) * 100) / 100;
+      if (amt1 > 0 && amt1 < receiptAmt && Math.abs((amt1 + amt2) - receiptAmt) > 0.01 && Math.abs((amt1 + amt2) - receiptAmt) <= 1) {
+        amt2 = Math.round((receiptAmt - amt1) * 100) / 100;
+      }
+      const tag1 = formatReceiptPayTag(p1.method) || '1. Ödeme';
+      const tag2 = formatReceiptPayTag(p2.method) || '2. Ödeme';
+      paySummaryNote = ` (${tag1} + ${tag2})`;
+
+      if (allOptVals.length >= 2) {
+        let acc1 = resolveReceiptAccountValue(p1.method, p1.accountId, receiptCur, '') || allOptVals[0];
+        let acc2 = resolveReceiptAccountValue(p2.method, p2.accountId, receiptCur, acc1) || allOptVals.find(v => v !== acc1) || '';
+
+        const accSel = document.getElementById('tx-account');
+        if (accSel && acc1) accSel.value = acc1;
+        syncTransactionCurrency(false);
+
+        const curSel = document.getElementById('tx-currency');
+        if (curSel && curSel.value !== receiptCur) {
+          curSel.value = receiptCur;
+          syncTransactionCurrency(true);
+        }
+
+        if (typeof toggleTxMoreOptions === 'function') toggleTxMoreOptions(true);
+        const spCb = document.getElementById('tx-is-split-pay');
+        if (spCb) {
+          spCb.checked = true;
+          toggleSplitPayFields();
+          const s1 = document.getElementById('tx-split-account1');
+          if (s1 && acc1 && Array.from(s1.options).some(o => o.value === acc1)) s1.value = acc1;
+          populateSplitPayAccount2(acc2);
+          const s2 = document.getElementById('tx-split-account2');
+          if (s2 && acc2 && Array.from(s2.options).some(o => o.value === acc2)) s2.value = acc2;
+          const i1 = document.getElementById('tx-split-amt1');
+          const i2 = document.getElementById('tx-split-amt2');
+          if (i1) i1.value = amt1;
+          if (i2) i2.value = amt2;
+          updateSplitPayLabelsAndPreview();
+          if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();
+        }
+      } else {
+        const curSel = document.getElementById('tx-currency');
+        if (curSel && curSel.value !== receiptCur) {
+          curSel.value = receiptCur;
+          syncTransactionCurrency(true);
+        }
+        splitGuardNote = ' • Fişte 2 ödeme görüldü, 2. hesabı ekleyip seçebilirsiniz';
+      }
+    } else {
+      const spCb = document.getElementById('tx-is-split-pay');
+      if (spCb && spCb.checked) {
+        spCb.checked = false;
+        toggleSplitPayFields();
+        if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();
+      }
+      const singleMethod = item.paymentMethod || (rawSplits[0] && rawSplits[0].method) || '';
+      const singleAccId = item.accountId || (rawSplits[0] && rawSplits[0].accountId) || '';
+      const matchedAcc = resolveReceiptAccountValue(singleMethod, singleAccId, receiptCur, '');
+      const accSel = document.getElementById('tx-account');
+      if (accSel && matchedAcc && Array.from(accSel.options).some(o => o.value === matchedAcc)) {
+        accSel.value = matchedAcc;
+        syncTransactionCurrency(false);
+      }
       const curSel = document.getElementById('tx-currency');
-      if (curSel && curSel.value !== String(item.currency).toUpperCase()) {
-        curSel.value = String(item.currency).toUpperCase();
+      if (curSel && curSel.value !== receiptCur) {
+        curSel.value = receiptCur;
         syncTransactionCurrency(true);
       }
+      const pTag = formatReceiptPayTag(singleMethod);
+      if (pTag) paySummaryNote = ` (${pTag})`;
     }
+
     if (typeof updateTxMetaSummary === 'function') updateTxMetaSummary();
     if (typeof updateSubmitButtonLabel === 'function') updateSubmitButtonLabel();
-    showToast(`Fiş okundu: ${item.title || 'Harcama'} (${formatCurrency(Number(item.amount))})`,'success');
+    const curSym = receiptCur === 'USD' ? '$' : (receiptCur === 'EUR' ? '€' : '₺');
+    const dispAmt = receiptCur === 'TRY' ? formatCurrency(receiptAmt) : `${curSym}${receiptAmt.toFixed(2)}`;
+    showToast(`Fiş okundu: ${cleanTitle || 'Harcama'} • ${dispAmt}${paySummaryNote}${splitGuardNote}`,'success');
   } catch (err) {
     const status = err && err.status;
     const msg = String((err && (err.message || err.msg)) || err || '');
@@ -5795,8 +5970,6 @@ async function scanReceiptWithGemini() {
     lbls.forEach(lb => lb.textContent = 'Fişten Oku');
   }
 }
-
-
 
 // ============================================================================
 // v5.8 Local Receipts Storage (IndexedDB — Phone Only, Zero Cloud/Supabase Load)
