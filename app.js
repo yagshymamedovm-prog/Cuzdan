@@ -457,7 +457,7 @@ const visCount = 1 + (hasIncomeTab ? 1 : 0) + (hasTransferTab ? 1 : 0) + (hasOth
 return hasOtherTab;}
 function openAddSheet(initialType = 'expense') {closeSharedSubview();editingTransactionId = null;const hasOtherTab = syncAddSheetTypeTabs();if (initialType === 'planner' && !hasOtherTab) initialType = 'expense';if (initialType === 'income' && !isFeatureEnabled('income')) initialType = 'expense';if (initialType === 'transfer' && !isFeatureEnabled('transfer')) initialType = 'expense';document.getElementById('transaction-sheet-title').textContent = initialType === 'transfer' ? 'Hesaplar Arası Transfer' : 'Yeni İşlem Ekle';document.getElementById('tx-title').value = '';document.getElementById('tx-desc-toggle').checked = false;toggleDescField(false);document.getElementById('tx-amount').value = '';const calcBadge = document.getElementById('tx-calc-result-badge');if (calcBadge) calcBadge.classList.add('hidden');toggleTxCurrencyDrawer(false);document.getElementById('tx-date').value = getTodayOffset(0);document.getElementById('tx-recurring').checked = false;document.getElementById('tx-is-shared-debt').checked = false;togglePersonalExtraRow(false);const spCheck = document.getElementById('tx-is-split-pay');if (spCheck) {spCheck.checked = false;toggleSplitPayFields();}
 document.getElementById('tx-share-to-group').checked = false;const privOnlyOpen = document.getElementById('tx-share-private-only');if (privOnlyOpen) privOnlyOpen.checked = false;clearTxReceipt(true);const rbReset = document.getElementById('tx-receipt-box');if (rbReset) rbReset.classList.add('hidden');const sgPanelReset = document.getElementById('tx-share-group-panel');if (sgPanelReset) sgPanelReset.classList.add('hidden');const peopleListEl = document.getElementById('tx-shared-people-list');if (peopleListEl) peopleListEl.innerHTML = '';toggleSharedDebtFields();updateSplitButtonLabel();if (typeof toggleTxCalcBar === 'function') toggleTxCalcBar(false);if (typeof toggleTxMetaDrawer === 'function') toggleTxMetaDrawer(false);if (typeof toggleTxMoreOptions === 'function') toggleTxMoreOptions(false);if (typeof toggleTxCustomSplitEditor === 'function') toggleTxCustomSplitEditor(false);document.getElementById('tx-type').value = initialType;syncAccountDropdown(getPrimaryAccountValue());populateTransferDropdowns();setTransactionType(initialType);if (typeof updateTxMetaSummary === 'function') updateTxMetaSummary();if (typeof updateUnifiedShareBtnUI === 'function') updateUnifiedShareBtnUI();if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();if (typeof updateSubmitButtonLabel === 'function') updateSubmitButtonLabel();document.getElementById('add-sheet-backdrop').classList.remove('hidden');}
-function closeAddSheet() {activeConvertShoppingIds = [];document.getElementById('add-sheet-backdrop').classList.add('hidden');}
+function closeAddSheet() {const sb = document.getElementById('tx-receipt-scanning-bar');if (sb) sb.classList.add('hidden');activeConvertShoppingIds = [];document.getElementById('add-sheet-backdrop').classList.add('hidden');}
 function setTransactionType(type) {const txForm = document.getElementById('transaction-form');const plannerPanel = document.getElementById('tx-planner-panel');const btnExp = document.getElementById('btn-type-expense');const btnInc = document.getElementById('btn-type-income');const btnTrf = document.getElementById('btn-type-transfer');const btnPln = document.getElementById('btn-type-planner');const sheetTitle = document.getElementById('transaction-sheet-title');const submitBtn = document.getElementById('submit-btn');const unifiedShareBtn = document.getElementById('tx-unified-share-btn');const recurringWrapper = document.getElementById('tx-recurring-wrapper');const standardCatAccBox = document.getElementById('tx-standard-cat-acc-box');const descFieldsBox = document.getElementById('tx-desc-fields');const accWrapBox = document.getElementById('tx-account-wrap');const transferBox = document.getElementById('tx-transfer-endpoints-box');const shareGroupWrapper = document.getElementById('tx-share-group-wrapper');const moreOptsBtn = document.getElementById('tx-more-opts-btn');const hasOtherTab = syncAddSheetTypeTabs(editingTransactionId ? type : null);if (type === 'planner' && !hasOtherTab) type = 'expense';if (type === 'income' && !isFeatureEnabled('income') && !editingTransactionId) type = 'expense';if (type === 'transfer' && !isFeatureEnabled('transfer') && !editingTransactionId) type = 'expense';const hasIncVis = isFeatureEnabled('income') || (editingTransactionId && type === 'income');const hasTrfVis = isFeatureEnabled('transfer') || (editingTransactionId && type === 'transfer');const inactiveCls = "min-w-0 py-2.5 px-1 text-[11px] font-extrabold rounded-xl text-slate-600 transition flex items-center justify-center gap-1 whitespace-nowrap";if (btnExp) btnExp.className = inactiveCls;if (btnInc) btnInc.className = hasIncVis ? inactiveCls : (inactiveCls + " hidden");if (btnTrf) btnTrf.className = hasTrfVis ? inactiveCls : (inactiveCls + " hidden");if (btnPln) btnPln.className = hasOtherTab ? inactiveCls : (inactiveCls + " hidden");if (type === 'planner') {if (btnPln) btnPln.className = "min-w-0 py-2.5 px-1 text-[11px] font-extrabold rounded-xl bg-white text-sky-600 shadow-sm transition flex items-center justify-center gap-1 whitespace-nowrap";if (txForm) txForm.classList.add('hidden');if (plannerPanel) plannerPanel.classList.remove('hidden');const pOn = isFeatureEnabled('planner');const shOn = isFeatureEnabled('shopping');if (sheetTitle) {sheetTitle.textContent = (!pOn && shOn) ? 'Alışveriş Listesi' : 'Hızlı Ekle';}
 const defaultKind = !pOn && shOn ? 'shopping' : (quickAddActiveKind || 'plan');selectPlannerQuickKind(defaultKind,false);return;}
 if (txForm) txForm.classList.remove('hidden');if (plannerPanel) plannerPanel.classList.add('hidden');document.getElementById('tx-type').value = type;const _ahc = document.getElementById('tx-amount-hero-card');if (_ahc) _ahc.setAttribute('data-tx-mode',type);const _tInp = document.getElementById('tx-title');if (_tInp) _tInp.placeholder = type === 'income' ? 'İsteğe bağlı (ör. Maaş, Burs)' : (type === 'transfer' ? 'İsteğe bağlı (ör. Karttan nakite)' : 'İsteğe bağlı (ör. Market)');const _mDr = document.getElementById('tx-meta-drawer');if (_mDr) _mDr.classList.remove('hidden');const _dWr = document.getElementById('tx-date-wrap');if (_dWr) {_dWr.classList.remove('col-span-12');_dWr.classList.toggle('col-span-5',type === 'transfer');_dWr.classList.toggle('col-span-6',type !== 'transfer');}if (moreOptsBtn) moreOptsBtn.classList.toggle('w-full',type === 'income');const camSqBtn = document.getElementById('tx-camera-scan-btn');if (camSqBtn) camSqBtn.classList.toggle('hidden',!!editingTransactionId || type !== 'expense');const pRcpRow = document.getElementById('tx-personal-receipt-row');if (pRcpRow) pRcpRow.classList.toggle('hidden',type !== 'expense');const inlRcpBar = document.getElementById('tx-receipt-inline-bar');if (inlRcpBar) inlRcpBar.classList.toggle('hidden',type !== 'expense' || !pendingTxReceiptDataUrl);if (!editingTransactionId && sheetTitle) {sheetTitle.textContent = type === 'transfer' ? 'Hesaplar Arası Transfer' : 'Yeni İşlem Ekle';}
@@ -499,9 +499,10 @@ ${groups.map(g => {const isAct = g.group_id === sharedState.groupId;return `<but
 ${others.map(m => {const isSel = selectedIds.has(m.user_id);return `<button type="button" onclick="toggleGroupMemberInSplit('${m.user_id}')" class="px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold border transition active:scale-95 ${isSel ? 'bg-sky-600 border-sky-600 text-white shadow-xs' : 'bg-white border-slate-300 text-slate-600'}">${isSel ? '<i class="fa-solid fa-check text-[9px] mr-1"></i>' : ''}${escHtml(m.display_name)}</button>`;}).join('')}
 <button type="button" onclick="addExternalPersonRow()" class="px-2 py-1 rounded-xl text-[10px] font-extrabold bg-white border border-amber-300 text-amber-800 transition active:scale-95"><i class="fa-solid fa-user-plus text-[8.5px] mr-0.5"></i>Grup Dışı</button>
 </div>` : '';container.innerHTML = groupTabs + memberTabs;}
-function compressImageToDataUrl(file,maxDim = 900,quality = 0.68) {return new Promise((resolve,reject) => {const reader = new FileReader();reader.onerror = () => reject(new Error('Görsel okunamadı'));reader.onload = () => {const img = new Image();img.onerror = () => reject(new Error('Geçersiz görsel'));img.onload = () => {let w = img.width,h = img.height;if (w > maxDim || h > maxDim) {if (w >= h) {h = Math.round(h * maxDim / w);w = maxDim;}
-else {w = Math.round(w * maxDim / h);h = maxDim;}}
-const canvas = document.createElement('canvas');canvas.width = w;canvas.height = h;canvas.getContext('2d').drawImage(img,0,0,w,h);resolve(canvas.toDataURL('image/jpeg',quality));};img.src = reader.result;};reader.readAsDataURL(file);});}
+function _drawScaledDataUrl(img,maxDim,quality) {let w = img.naturalWidth || img.width,h = img.naturalHeight || img.height;if (w > maxDim || h > maxDim) {if (w >= h) {h = Math.round(h * maxDim / w);w = maxDim;} else {w = Math.round(w * maxDim / h);h = maxDim;}}const canvas = document.createElement('canvas');canvas.width = w;canvas.height = h;canvas.getContext('2d').drawImage(img,0,0,w,h);return canvas.toDataURL('image/jpeg',quality);}
+function _loadImageFromFile(file) {return new Promise((resolve,reject) => {const hasObjUrl = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function';if (hasObjUrl) {const objUrl = URL.createObjectURL(file);const img = new Image();img.onload = () => {try {URL.revokeObjectURL(objUrl);} catch (e) {}resolve(img);};img.onerror = () => {try {URL.revokeObjectURL(objUrl);} catch (e) {}const reader = new FileReader();reader.onerror = () => reject(new Error('Görsel okunamadı'));reader.onload = () => {const img2 = new Image();img2.onerror = () => reject(new Error('Geçersiz görsel'));img2.onload = () => resolve(img2);img2.src = reader.result;};reader.readAsDataURL(file);};img.src = objUrl;return;}const reader = new FileReader();reader.onerror = () => reject(new Error('Görsel okunamadı'));reader.onload = () => {const img = new Image();img.onerror = () => reject(new Error('Geçersiz görsel'));img.onload = () => resolve(img);img.src = reader.result;};reader.readAsDataURL(file);});}
+async function compressImageToDataUrl(file,maxDim = 900,quality = 0.68) {const img = await _loadImageFromFile(file);return _drawScaledDataUrl(img,maxDim,quality);}
+async function compressImagePairForReceipt(file) {const img = await _loadImageFromFile(file);return {displayDataUrl: _drawScaledDataUrl(img,900,0.68),scanDataUrl: _drawScaledDataUrl(img,768,0.58)};}
 async function handleTxReceiptFile(input) {const file = input.files && input.files[0];if (!file) return;try {pendingTxReceiptDataUrl = await compressImageToDataUrl(file);_editingLocalReceiptRemoved = false;const t1 = document.getElementById('tx-receipt-thumb');if (t1) t1.src = pendingTxReceiptDataUrl;const w1 = document.getElementById('tx-receipt-preview-wrap');if (w1) w1.classList.remove('hidden');const l1 = document.getElementById('tx-receipt-btn-label');if (l1) l1.textContent = 'Fişi Değiştir';const t2 = document.getElementById('tx-personal-receipt-thumb');if (t2) t2.src = pendingTxReceiptDataUrl;const w2 = document.getElementById('tx-personal-receipt-actions');if (w2) w2.classList.remove('hidden');const l2 = document.getElementById('tx-personal-receipt-lbl');if (l2) l2.textContent = 'Fişi Değiştir';const t3 = document.getElementById('tx-inline-receipt-thumb');if (t3) t3.src = pendingTxReceiptDataUrl;const w3 = document.getElementById('tx-receipt-inline-bar');if (w3) w3.classList.remove('hidden');if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();} catch (e) {showToast('Fiş fotoğrafı işlenemedi');}
 input.value = '';}
 function clearTxReceipt(isReset) {pendingTxReceiptDataUrl = '';_editingLocalReceiptRemoved = !isReset;const pw = document.getElementById('tx-receipt-preview-wrap');if (pw) pw.classList.add('hidden');const lbl = document.getElementById('tx-receipt-btn-label');if (lbl) lbl.textContent = 'Fiş';const pw2 = document.getElementById('tx-personal-receipt-actions');if (pw2) pw2.classList.add('hidden');const lbl2 = document.getElementById('tx-personal-receipt-lbl');if (lbl2) lbl2.textContent = 'Fiş Fotoğrafı Ekle';const pw3 = document.getElementById('tx-receipt-inline-bar');if (pw3) pw3.classList.add('hidden');if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();}
@@ -2939,7 +2940,7 @@ if (data.plannerState && typeof data.plannerState === 'object') {applyPlannerDat
 if (data.appLang && ['tr','en','ru'].includes(data.appLang)) {appLang = data.appLang;try {localStorage.setItem(APP_LANG_KEY,appLang);} catch (e) {}}
 if (Array.isArray(data.customExpenseCategories)) categories.expense = categories.expense.filter(c => !c.id.startsWith('custom_')).concat(data.customExpenseCategories);if (Array.isArray(data.customIncomeCategories)) categories.income = categories.income.filter(c => !c.id.startsWith('custom_')).concat(data.customIncomeCategories);return true;} catch (error) {console.error('Kayıtlı veriler okunamadı:',error);return false;}}
 const APP_LANG_KEY = 'cuzdanim_lang_v1';let appLang = 'tr';let i18nObserver = null;let i18nRaf = null;let i18nApplying = false;const I18N_LOADED = {en: null,ru: null};const _i18nPromises = {};
-function loadI18nBundle(lang) {if (lang !== 'en' && lang !== 'ru') return Promise.resolve(null);if (I18N_LOADED[lang]) return Promise.resolve(I18N_LOADED[lang]);if (_i18nPromises[lang]) return _i18nPromises[lang];_i18nPromises[lang] = fetch('./i18n-' + lang + '.json?v=5.10').then(r => {if (!r.ok) throw new Error('i18n');return r.json();}).then(d => {const compiled = {exact: (d && d.exact) || {},patterns: Array.isArray(d && d.patterns) ? d.patterns.map(p => [new RegExp(p[0],p[1] || ''),p[2]]) : []};I18N_LOADED[lang] = compiled;return compiled;}).catch(() => null);return _i18nPromises[lang];}
+function loadI18nBundle(lang) {if (lang !== 'en' && lang !== 'ru') return Promise.resolve(null);if (I18N_LOADED[lang]) return Promise.resolve(I18N_LOADED[lang]);if (_i18nPromises[lang]) return _i18nPromises[lang];_i18nPromises[lang] = fetch('./i18n-' + lang + '.json?v=5.11').then(r => {if (!r.ok) throw new Error('i18n');return r.json();}).then(d => {const compiled = {exact: (d && d.exact) || {},patterns: Array.isArray(d && d.patterns) ? d.patterns.map(p => [new RegExp(p[0],p[1] || ''),p[2]]) : []};I18N_LOADED[lang] = compiled;return compiled;}).catch(() => null);return _i18nPromises[lang];}
 function translateText(raw) {if (appLang === 'tr' || !raw) return raw;const bundle = I18N_LOADED[appLang];if (!bundle) return raw;const trimmed = raw.trim();if (!trimmed) return raw;const lead = raw.slice(0,raw.indexOf(trimmed));const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length);if (bundle.exact[trimmed]) {return lead + bundle.exact[trimmed] + trail;}
 for (let i = 0;i < bundle.patterns.length;i++) {const [rx,repl] = bundle.patterns[i];const m = trimmed.match(rx);if (m) {let replaced = repl;for (let g = 1;g < m.length;g++) {let val = m[g] == null ? '' : m[g];if (val && bundle.exact[val]) val = bundle.exact[val];replaced = replaced.replace(new RegExp('\\$' + g,'g'),() => val);}
 return lead + replaced + trail;}}
@@ -5666,22 +5667,9 @@ saveAppFeaturesLocal();markOnboardingCompleted();applyAppFeaturesToUI();syncPaym
 function buildGeminiUserContext() {
   return {
     today: getTodayOffset(0),
-    lang: appLang || 'tr',
-    features: {
-      income: isFeatureEnabled('income'),
-      transfer: isFeatureEnabled('transfer'),
-      fxcard: isFeatureEnabled('fxcard'),
-      shared: isFeatureEnabled('shared') && !!sharedState.groupId,
-      planner: isFeatureEnabled('planner'),
-      shopping: isFeatureEnabled('shopping'),
-      sport: isFeatureEnabled('sport'),
-      kaza: isFeatureEnabled('kaza')
-    },
     expenseCategories: (categories.expense || []).map(c => ({id: c.id,name: c.name})),
-    incomeCategories: (categories.income || []).map(c => ({id: c.id,name: c.name})),
     accounts: (accounts || []).map(a => ({id: a.id,name: a.name,currency: a.currency || 'TRY'})),
-    cards: (isFeatureEnabled('fxcard') && Array.isArray(fxState.cards)) ? fxState.cards.map(c => ({id: 'fx-card-' + c.id,name: c.name,currency: 'USD'})) : [],
-    groupMembers: (sharedState.groupId && Array.isArray(sharedState.members)) ? getOtherMembers().map(m => ({userId: m.user_id,name: m.display_name || 'Üye'})) : []
+    cards: (isFeatureEnabled('fxcard') && Array.isArray(fxState.cards)) ? fxState.cards.map(c => ({id: 'fx-card-' + c.id,name: c.name,currency: 'USD'})) : []
   };
 }
 async function invokeGeminiParseEndpoint(payload) {
@@ -5843,49 +5831,46 @@ function applyPendingReceiptDataUrl(dataUrl) {
 
 async function scanReceiptWithGemini(overrideDataUrl, opts) {
   const options = (opts && typeof opts === 'object') ? opts : {};
-  const targetDataUrl = (typeof overrideDataUrl === 'string' && overrideDataUrl) ? overrideDataUrl : pendingTxReceiptDataUrl;
-  if (!targetDataUrl) return showToast('Önce bir fiş fotoğrafı seçin','warning');
+  const displayDataUrl = (typeof overrideDataUrl === 'string' && overrideDataUrl) ? overrideDataUrl : pendingTxReceiptDataUrl;
+  const uploadDataUrl = (typeof options.scanDataUrl === 'string' && options.scanDataUrl) ? options.scanDataUrl : displayDataUrl;
+  if (!uploadDataUrl) return showToast('Önce bir fiş fotoğrafı seçin','warning');
   if (isAppOffline()) return showToast('Fiş okumak için internet bağlantısı gerekli','warning');
+
+  const scanBar = document.getElementById('tx-receipt-scanning-bar');
+  if (scanBar) scanBar.classList.remove('hidden');
   const btns = [document.getElementById('btn-scan-receipt-ai'),document.getElementById('btn-scan-personal-receipt-ai'),document.getElementById('btn-scan-inline-receipt-ai')].filter(Boolean);
   const icons = [document.getElementById('btn-scan-receipt-ai-icon'),document.getElementById('btn-scan-personal-receipt-icon'),document.getElementById('btn-scan-inline-receipt-icon')].filter(Boolean);
   const lbls = [document.getElementById('btn-scan-receipt-ai-lbl'),document.getElementById('btn-scan-personal-receipt-lbl'),document.getElementById('btn-scan-inline-receipt-lbl')].filter(Boolean);
   btns.forEach(b => b.disabled = true);
   icons.forEach(ic => ic.className = 'fa-solid fa-circle-notch fa-spin text-[9px]');
   lbls.forEach(lb => lb.textContent = 'Okunuyor...');
+
   try {
-    const data = await invokeGeminiParseEndpoint({mode: 'receipt',imageDataUrl: targetDataUrl,context: buildGeminiUserContext()});
+    const data = await invokeGeminiParseEndpoint({mode: 'receipt',imageDataUrl: uploadDataUrl,context: buildGeminiUserContext()});
     if (data && data.isReceipt === false) {
-      if (options.attachOnlyIfReceipt || !overrideDataUrl) {
-        clearTxReceipt(true);
-      }
+      if (options.attachOnlyIfReceipt || !overrideDataUrl) clearTxReceipt(true);
       showToast('Bu fotoğraf fiş veya fatura değil — eklenmedi','warning');
       return false;
     }
     const item = data && Array.isArray(data.items) ? data.items[0] : (data && data.receipt ? data.receipt : null);
     if (item && item.isReceipt === false) {
-      if (options.attachOnlyIfReceipt || !overrideDataUrl) {
-        clearTxReceipt(true);
-      }
+      if (options.attachOnlyIfReceipt || !overrideDataUrl) clearTxReceipt(true);
       showToast('Bu fotoğraf fiş veya fatura değil — eklenmedi','warning');
       return false;
     }
     if (!item || !(Number(item.amount) > 0)) {
-      if (options.attachOnlyIfReceipt) {
-        showToast('Fişten tutar okunamadı — daha net bir fiş fotoğrafı deneyin','warning');
-      } else {
-        showToast('Fişten tutar okunamadı — daha net fotoğraf deneyin','warning');
-      }
+      showToast('Fişten tutar okunamadı — daha net bir fiş fotoğrafı deneyin','warning');
       return false;
     }
-    if (options.attachOnlyIfReceipt) {
-      applyPendingReceiptDataUrl(targetDataUrl);
+    if (options.attachOnlyIfReceipt && displayDataUrl) {
+      applyPendingReceiptDataUrl(displayDataUrl);
     }
 
     const receiptAmt = Math.round(Number(item.amount) * 100) / 100;
     const amtEl = document.getElementById('tx-amount');
     if (amtEl) amtEl.value = receiptAmt;
 
-    const cleanTitle = String(item.title || '').trim().slice(0,60);
+    const cleanTitle = String(item.title || '').trim().slice(0,48);
     if (cleanTitle) {
       const dtog = document.getElementById('tx-desc-toggle');
       if (dtog) {dtog.checked = true;toggleDescField(false);}
@@ -5908,94 +5893,29 @@ async function scanReceiptWithGemini(overrideDataUrl, opts) {
       ? String(item.currency).toUpperCase()
       : 'TRY';
 
-    // Handle single vs split (2-account) payment methods detected on receipt
-    const rawSplits = Array.isArray(item.splitPayments)
-      ? item.splitPayments.filter(sp => sp && Number(sp.amount) > 0)
-      : [];
-    const allOptVals = getAllExpenseAccountOptionValues();
-    let paySummaryNote = '';
-    let splitGuardNote = '';
-
-    if (rawSplits.length >= 2) {
-      const p1 = rawSplits[0];
-      const p2 = rawSplits[1];
-      const amt1 = Math.round(Number(p1.amount) * 100) / 100;
-      let amt2 = Math.round(Number(p2.amount) * 100) / 100;
-      if (amt1 > 0 && amt1 < receiptAmt && Math.abs((amt1 + amt2) - receiptAmt) > 0.01 && Math.abs((amt1 + amt2) - receiptAmt) <= 1) {
-        amt2 = Math.round((receiptAmt - amt1) * 100) / 100;
-      }
-      const tag1 = formatReceiptPayTag(p1.method) || '1. Ödeme';
-      const tag2 = formatReceiptPayTag(p2.method) || '2. Ödeme';
-      paySummaryNote = ` (${tag1} + ${tag2})`;
-
-      if (allOptVals.length >= 2) {
-        let acc1 = resolveReceiptAccountValue(p1.method, p1.accountId, receiptCur, '') || allOptVals[0];
-        let acc2 = resolveReceiptAccountValue(p2.method, p2.accountId, receiptCur, acc1) || allOptVals.find(v => v !== acc1) || '';
-
-        const accSel = document.getElementById('tx-account');
-        if (accSel && acc1) accSel.value = acc1;
-        syncTransactionCurrency(false);
-
-        const curSel = document.getElementById('tx-currency');
-        if (curSel && curSel.value !== receiptCur) {
-          curSel.value = receiptCur;
-          syncTransactionCurrency(true);
-        }
-
-        if (typeof toggleTxMoreOptions === 'function') toggleTxMoreOptions(true);
-        const spCb = document.getElementById('tx-is-split-pay');
-        if (spCb) {
-          spCb.checked = true;
-          toggleSplitPayFields();
-          const s1 = document.getElementById('tx-split-account1');
-          if (s1 && acc1 && Array.from(s1.options).some(o => o.value === acc1)) s1.value = acc1;
-          populateSplitPayAccount2(acc2);
-          const s2 = document.getElementById('tx-split-account2');
-          if (s2 && acc2 && Array.from(s2.options).some(o => o.value === acc2)) s2.value = acc2;
-          const i1 = document.getElementById('tx-split-amt1');
-          const i2 = document.getElementById('tx-split-amt2');
-          if (i1) i1.value = amt1;
-          if (i2) i2.value = amt2;
-          updateSplitPayLabelsAndPreview();
-          if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();
-        }
-      } else {
-        const curSel = document.getElementById('tx-currency');
-        if (curSel && curSel.value !== receiptCur) {
-          curSel.value = receiptCur;
-          syncTransactionCurrency(true);
-        }
-        splitGuardNote = ' • Fişte 2 ödeme görüldü, 2. hesabı ekleyip seçebilirsiniz';
-      }
-    } else {
-      const spCb = document.getElementById('tx-is-split-pay');
-      if (spCb && spCb.checked) {
-        spCb.checked = false;
-        toggleSplitPayFields();
-        if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();
-      }
-      const singleMethod = item.paymentMethod || (rawSplits[0] && rawSplits[0].method) || '';
-      const singleAccId = item.accountId || (rawSplits[0] && rawSplits[0].accountId) || '';
-      const matchedAcc = resolveReceiptAccountValue(singleMethod, singleAccId, receiptCur, '');
-      const accSel = document.getElementById('tx-account');
-      if (accSel && matchedAcc && Array.from(accSel.options).some(o => o.value === matchedAcc)) {
-        accSel.value = matchedAcc;
-        syncTransactionCurrency(false);
-      }
-      const curSel = document.getElementById('tx-currency');
-      if (curSel && curSel.value !== receiptCur) {
-        curSel.value = receiptCur;
-        syncTransactionCurrency(true);
-      }
-      const pTag = formatReceiptPayTag(singleMethod);
-      if (pTag) paySummaryNote = ` (${pTag})`;
+    const singleMethod = item.paymentMethod || '';
+    const singleAccId = item.accountId || '';
+    const matchedAcc = resolveReceiptAccountValue(singleMethod, singleAccId, receiptCur, '');
+    const accSel = document.getElementById('tx-account');
+    if (accSel && matchedAcc && Array.from(accSel.options).some(o => o.value === matchedAcc)) {
+      accSel.value = matchedAcc;
+      syncTransactionCurrency(false);
+    }
+    const curSel = document.getElementById('tx-currency');
+    if (curSel && curSel.value !== receiptCur) {
+      curSel.value = receiptCur;
+      syncTransactionCurrency(true);
     }
 
     if (typeof updateTxMetaSummary === 'function') updateTxMetaSummary();
     if (typeof updateSubmitButtonLabel === 'function') updateSubmitButtonLabel();
+
+    const pTag = formatReceiptPayTag(singleMethod);
+    const payNote = pTag ? ` (${pTag})` : '';
     const curSym = receiptCur === 'USD' ? '$' : (receiptCur === 'EUR' ? '€' : '₺');
     const dispAmt = receiptCur === 'TRY' ? formatCurrency(receiptAmt) : `${curSym}${receiptAmt.toFixed(2)}`;
-    showToast(`Fiş okundu: ${cleanTitle || 'Harcama'} • ${dispAmt}${paySummaryNote}${splitGuardNote}`,'success');
+    showToast(`Fiş okundu: ${cleanTitle || 'Harcama'} • ${dispAmt}${payNote}`,'success');
+    return true;
   } catch (err) {
     const status = err && err.status;
     const msg = String((err && (err.message || err.msg)) || err || '');
@@ -6012,7 +5932,9 @@ async function scanReceiptWithGemini(overrideDataUrl, opts) {
     } else {
       showToast('Fiş okunamadı: ' + msg.slice(0,110),'error');
     }
+    return false;
   } finally {
+    if (scanBar) scanBar.classList.add('hidden');
     btns.forEach(b => b.disabled = false);
     icons.forEach(ic => ic.className = 'fa-solid fa-wand-magic-sparkles text-[9px]');
     lbls.forEach(lb => lb.textContent = 'Fişten Oku');
@@ -6098,17 +6020,20 @@ async function handleCameraScanAndFill(input) {
   input.value = '';
   if (isAppOffline()) return showToast('Fiş okumak için internet bağlantısı gerekli','warning');
   const camIcon = document.getElementById('tx-camera-scan-icon');
+  const scanBar = document.getElementById('tx-receipt-scanning-bar');
   if (camIcon) camIcon.className = 'fa-solid fa-circle-notch fa-spin text-sm';
+  if (scanBar) scanBar.classList.remove('hidden');
   try {
-    const dataUrl = await compressImageToDataUrl(file);
-    if (!dataUrl) {
+    const pair = await compressImagePairForReceipt(file);
+    if (!pair || !pair.scanDataUrl) {
       showToast('Fiş fotoğrafı işlenemedi','warning');
       return;
     }
-    await scanReceiptWithGemini(dataUrl, {attachOnlyIfReceipt: true});
+    await scanReceiptWithGemini(pair.displayDataUrl, {attachOnlyIfReceipt: true,scanDataUrl: pair.scanDataUrl});
   } catch (e) {
     showToast('Fiş fotoğrafı işlenemedi','warning');
   } finally {
+    if (scanBar) scanBar.classList.add('hidden');
     if (camIcon) camIcon.className = 'fa-solid fa-camera text-sm';
   }
 }
