@@ -2939,7 +2939,7 @@ if (data.plannerState && typeof data.plannerState === 'object') {applyPlannerDat
 if (data.appLang && ['tr','en','ru'].includes(data.appLang)) {appLang = data.appLang;try {localStorage.setItem(APP_LANG_KEY,appLang);} catch (e) {}}
 if (Array.isArray(data.customExpenseCategories)) categories.expense = categories.expense.filter(c => !c.id.startsWith('custom_')).concat(data.customExpenseCategories);if (Array.isArray(data.customIncomeCategories)) categories.income = categories.income.filter(c => !c.id.startsWith('custom_')).concat(data.customIncomeCategories);return true;} catch (error) {console.error('Kayıtlı veriler okunamadı:',error);return false;}}
 const APP_LANG_KEY = 'cuzdanim_lang_v1';let appLang = 'tr';let i18nObserver = null;let i18nRaf = null;let i18nApplying = false;const I18N_LOADED = {en: null,ru: null};const _i18nPromises = {};
-function loadI18nBundle(lang) {if (lang !== 'en' && lang !== 'ru') return Promise.resolve(null);if (I18N_LOADED[lang]) return Promise.resolve(I18N_LOADED[lang]);if (_i18nPromises[lang]) return _i18nPromises[lang];_i18nPromises[lang] = fetch('./i18n-' + lang + '.json?v=5.9').then(r => {if (!r.ok) throw new Error('i18n');return r.json();}).then(d => {const compiled = {exact: (d && d.exact) || {},patterns: Array.isArray(d && d.patterns) ? d.patterns.map(p => [new RegExp(p[0],p[1] || ''),p[2]]) : []};I18N_LOADED[lang] = compiled;return compiled;}).catch(() => null);return _i18nPromises[lang];}
+function loadI18nBundle(lang) {if (lang !== 'en' && lang !== 'ru') return Promise.resolve(null);if (I18N_LOADED[lang]) return Promise.resolve(I18N_LOADED[lang]);if (_i18nPromises[lang]) return _i18nPromises[lang];_i18nPromises[lang] = fetch('./i18n-' + lang + '.json?v=5.10').then(r => {if (!r.ok) throw new Error('i18n');return r.json();}).then(d => {const compiled = {exact: (d && d.exact) || {},patterns: Array.isArray(d && d.patterns) ? d.patterns.map(p => [new RegExp(p[0],p[1] || ''),p[2]]) : []};I18N_LOADED[lang] = compiled;return compiled;}).catch(() => null);return _i18nPromises[lang];}
 function translateText(raw) {if (appLang === 'tr' || !raw) return raw;const bundle = I18N_LOADED[appLang];if (!bundle) return raw;const trimmed = raw.trim();if (!trimmed) return raw;const lead = raw.slice(0,raw.indexOf(trimmed));const trail = raw.slice(raw.indexOf(trimmed) + trimmed.length);if (bundle.exact[trimmed]) {return lead + bundle.exact[trimmed] + trail;}
 for (let i = 0;i < bundle.patterns.length;i++) {const [rx,repl] = bundle.patterns[i];const m = trimmed.match(rx);if (m) {let replaced = repl;for (let g = 1;g < m.length;g++) {let val = m[g] == null ? '' : m[g];if (val && bundle.exact[val]) val = bundle.exact[val];replaced = replaced.replace(new RegExp('\\$' + g,'g'),() => val);}
 return lead + replaced + trail;}}
@@ -5818,8 +5818,33 @@ function formatReceiptPayTag(methodHint) {
   return '';
 }
 
-async function scanReceiptWithGemini() {
-  if (!pendingTxReceiptDataUrl) return showToast('Önce bir fiş fotoğrafı seçin','warning');
+function applyPendingReceiptDataUrl(dataUrl) {
+  if (!dataUrl) return;
+  pendingTxReceiptDataUrl = dataUrl;
+  _editingLocalReceiptRemoved = false;
+  const t1 = document.getElementById('tx-receipt-thumb');
+  if (t1) t1.src = pendingTxReceiptDataUrl;
+  const w1 = document.getElementById('tx-receipt-preview-wrap');
+  if (w1) w1.classList.remove('hidden');
+  const l1 = document.getElementById('tx-receipt-btn-label');
+  if (l1) l1.textContent = 'Fişi Değiştir';
+  const t2 = document.getElementById('tx-personal-receipt-thumb');
+  if (t2) t2.src = pendingTxReceiptDataUrl;
+  const w2 = document.getElementById('tx-personal-receipt-actions');
+  if (w2) w2.classList.remove('hidden');
+  const l2 = document.getElementById('tx-personal-receipt-lbl');
+  if (l2) l2.textContent = 'Fişi Değiştir';
+  const t3 = document.getElementById('tx-inline-receipt-thumb');
+  if (t3) t3.src = pendingTxReceiptDataUrl;
+  const w3 = document.getElementById('tx-receipt-inline-bar');
+  if (w3) w3.classList.remove('hidden');
+  if (typeof updateTxMoreOptionsBadge === 'function') updateTxMoreOptionsBadge();
+}
+
+async function scanReceiptWithGemini(overrideDataUrl, opts) {
+  const options = (opts && typeof opts === 'object') ? opts : {};
+  const targetDataUrl = (typeof overrideDataUrl === 'string' && overrideDataUrl) ? overrideDataUrl : pendingTxReceiptDataUrl;
+  if (!targetDataUrl) return showToast('Önce bir fiş fotoğrafı seçin','warning');
   if (isAppOffline()) return showToast('Fiş okumak için internet bağlantısı gerekli','warning');
   const btns = [document.getElementById('btn-scan-receipt-ai'),document.getElementById('btn-scan-personal-receipt-ai'),document.getElementById('btn-scan-inline-receipt-ai')].filter(Boolean);
   const icons = [document.getElementById('btn-scan-receipt-ai-icon'),document.getElementById('btn-scan-personal-receipt-icon'),document.getElementById('btn-scan-inline-receipt-icon')].filter(Boolean);
@@ -5828,11 +5853,32 @@ async function scanReceiptWithGemini() {
   icons.forEach(ic => ic.className = 'fa-solid fa-circle-notch fa-spin text-[9px]');
   lbls.forEach(lb => lb.textContent = 'Okunuyor...');
   try {
-    const data = await invokeGeminiParseEndpoint({mode: 'receipt',imageDataUrl: pendingTxReceiptDataUrl,context: buildGeminiUserContext()});
+    const data = await invokeGeminiParseEndpoint({mode: 'receipt',imageDataUrl: targetDataUrl,context: buildGeminiUserContext()});
+    if (data && data.isReceipt === false) {
+      if (options.attachOnlyIfReceipt || !overrideDataUrl) {
+        clearTxReceipt(true);
+      }
+      showToast('Bu fotoğraf fiş veya fatura değil — eklenmedi','warning');
+      return false;
+    }
     const item = data && Array.isArray(data.items) ? data.items[0] : (data && data.receipt ? data.receipt : null);
+    if (item && item.isReceipt === false) {
+      if (options.attachOnlyIfReceipt || !overrideDataUrl) {
+        clearTxReceipt(true);
+      }
+      showToast('Bu fotoğraf fiş veya fatura değil — eklenmedi','warning');
+      return false;
+    }
     if (!item || !(Number(item.amount) > 0)) {
-      showToast('Fişten tutar okunamadı — daha net fotoğraf deneyin','warning');
-      return;
+      if (options.attachOnlyIfReceipt) {
+        showToast('Fişten tutar okunamadı — daha net bir fiş fotoğrafı deneyin','warning');
+      } else {
+        showToast('Fişten tutar okunamadı — daha net fotoğraf deneyin','warning');
+      }
+      return false;
+    }
+    if (options.attachOnlyIfReceipt) {
+      applyPendingReceiptDataUrl(targetDataUrl);
     }
 
     const receiptAmt = Math.round(Number(item.amount) * 100) / 100;
@@ -5953,8 +5999,10 @@ async function scanReceiptWithGemini() {
   } catch (err) {
     const status = err && err.status;
     const msg = String((err && (err.message || err.msg)) || err || '');
-    if (status === 404) {
+    if (status === 404 && !/model|gemini|generatecontent/i.test(msg)) {
       showToast('Fiş okuma için gemini-parse Edge Function kurulmalı','warning');
+    } else if (status === 502 || status === 503 || status === 404) {
+      showToast('Gemini servisi yanıt vermedi: ' + msg.slice(0,110),'warning');
     } else if (status === 401 || status === 403) {
       showToast('Yetki hatası (401): Supabase Settings > Verify JWT seçeneğini kapatın','warning');
     } else if (status === 429) {
@@ -6047,13 +6095,19 @@ async function openLocalReceiptLightbox(txId) {
 async function handleCameraScanAndFill(input) {
   const file = input && input.files && input.files[0];
   if (!file) return;
+  input.value = '';
+  if (isAppOffline()) return showToast('Fiş okumak için internet bağlantısı gerekli','warning');
   const camIcon = document.getElementById('tx-camera-scan-icon');
   if (camIcon) camIcon.className = 'fa-solid fa-circle-notch fa-spin text-sm';
   try {
-    await handleTxReceiptFile(input);
-    if (pendingTxReceiptDataUrl) {
-      await scanReceiptWithGemini();
+    const dataUrl = await compressImageToDataUrl(file);
+    if (!dataUrl) {
+      showToast('Fiş fotoğrafı işlenemedi','warning');
+      return;
     }
+    await scanReceiptWithGemini(dataUrl, {attachOnlyIfReceipt: true});
+  } catch (e) {
+    showToast('Fiş fotoğrafı işlenemedi','warning');
   } finally {
     if (camIcon) camIcon.className = 'fa-solid fa-camera text-sm';
   }
